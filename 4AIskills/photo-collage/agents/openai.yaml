@@ -1,0 +1,3 @@
+interface:
+  display_name: "Photo Collage"
+  short_description: "Stitch slide screenshots without resizing or cropping"
