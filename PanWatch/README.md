@@ -269,6 +269,13 @@ cd frontend && pnpm install && pnpm dev       # Frontend on :5183
 
 The frontend development server runs at `http://localhost:5183` and proxies `/api` to `127.0.0.1:8000`.
 
+If port 8000 is already in use, run both commands with the same override in separate terminals:
+
+```bash
+PANWATCH_API_PORT=8001 make dev-api
+PANWATCH_API_PORT=8001 make dev-web
+```
+
 
 [Frontend UI conventions and checks](frontend/UI_GUIDELINES.md)
 
