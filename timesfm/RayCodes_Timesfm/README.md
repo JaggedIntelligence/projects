@@ -7,14 +7,13 @@
 
 # Google's New TimesFM 2.5 Just Changed AI Stock Forecasting Forever!
 
-A premium, high-performance time-series forecasting and automated market analysis system. This repository integrates **Google's TimesFM 2.5** (Time Series Foundation Model) for advanced predictive analysis with **Ollama** (`gemma4:e2b`) for generating comprehensive, automated market reports.
+This Streamlit dashboard uses **Google's TimesFM 2.5** (Time Series Foundation Model) to forecast stock prices. It shows the point forecast and 10th and 90th percentiles in an interactive chart and as plain text.
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Time-Series forecasting**: `TimesFM 2.5` (`google/timesfm-2.5-200m-pytorch`)
-- **Automated Market Reporting**: `Ollama` (`gemma4:e2b`)
 - **Dashboard Interface**: `Streamlit` with a customized glassmorphic dark-theme UI
 - **Data Acquisition**: `yfinance` (Yahoo Finance API)
 - **Visualizations**: `Plotly` (Interactive charts with confidence bands)
@@ -24,25 +23,38 @@ A premium, high-performance time-series forecasting and automated market analysi
 
 ## 📂 File Directory Structure
 
-- 💾 `app.py` — The interactive Streamlit dashboard combining data loading, TimesFM forecasting, and Ollama reporting in under 75 lines of code.
-- 📊 `report_snapshot.md` — Pre-generated analysis output matching the dashboard output layout for zero-latency initial view.
+- 💾 `app.py` — The Streamlit dashboard with TimesFM forecasts, charts, and plain-text results.
+- 📊 `report_snapshot.md` — An archived sample report from the original dashboard.
 - 📋 `requirements.txt` — Project dependencies list.
 
 ---
 
 ## ⚙️ Installation
 
-Open your Windows PowerShell terminal and run the following commands sequentially:
+TimesFM requires Python 3.10 or newer. Use Python 3.12 for the setup below. If your existing `.venv` uses an older Python, move it aside before creating the new environment.
+
+**macOS or Linux**
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+If you manage Python with `uv`, the equivalent setup is:
+
+```bash
+uv venv --python 3.12
+uv pip install -r requirements.txt
+source .venv/bin/activate
+```
+
+**Windows PowerShell**
 
 ```powershell
-# 1. Create a virtual environment
-python -m venv .venv
-
-# 2. Activate the virtual environment
+py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
-
-# 3. Install core dependencies
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 > [!NOTE]
@@ -55,11 +67,13 @@ pip install -r requirements.txt
 
 ## 🚀 How to Run the Dashboard
 
-To start the interactive Streamlit dashboard, run this command in your active PowerShell window:
+With the virtual environment activated, start the Streamlit dashboard:
 
-```powershell
-streamlit run app.py
+```bash
+python -m streamlit run app.py
 ```
+
+Choose a ticker and forecast horizon, then select **Run Forecasting Engine**. Each line below the chart shows the date, point forecast, and 10th–90th percentile range.
 
 ---
 
@@ -68,8 +82,7 @@ streamlit run app.py
 1. **Long-Term Asset Allocation**: Forecast asset price ranges over 30 to 90 days to determine risk-adjusted weighting.
 2. **Support & Resistance Discovery**: Use TimesFM quantile boundaries (10th/90th percentile) to identify statistical support and resistance bands.
 3. **Portfolio Stress-Testing**: Generate downside scenario estimates from the 10th percentile quantile path.
-4. **Automated Investment Memorandums**: Produce markdown-formatted analyst notes combining quantitative TimesFM predictions with LLM synthesis.
-5. **Earnings Announcement Risk Assessment**: Forecast pre-earnings volatility paths to plan options and hedging strategies.
+4. **Earnings Announcement Risk Assessment**: Forecast pre-earnings volatility paths to plan options and hedging strategies.
 
 ---
 
@@ -85,4 +98,4 @@ streamlit run app.py
 
 ## Keywords
 
-`TimesFM 2.5` `Google AI` `Time-Series Forecasting` `Stock Market Prediction` `Ollama` `Gemma 2` `Streamlit` `yfinance` `Quantitative Finance` `Machine Learning` `Financial Analysis` `AI Stock Forecasting`
+`TimesFM 2.5` `Google AI` `Time-Series Forecasting` `Stock Market Prediction` `Streamlit` `yfinance` `Quantitative Finance` `Machine Learning` `Financial Analysis` `AI Stock Forecasting`

@@ -4,6 +4,5 @@ pandas
 yfinance
 streamlit
 plotly
-ollama
 huggingface_hub
-timesfm[torch]
+timesfm[torch]==2.0.2
