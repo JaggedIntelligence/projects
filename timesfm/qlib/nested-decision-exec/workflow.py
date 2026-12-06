@@ -1,7 +1,7 @@
 #  Copyright (c) Microsoft Corporation.
 #  Licensed under the MIT License.
 """
-The expect result of `backtest` is following in current version
+Historical output from the upstream intraday backtest (December 2021).
 
 'The following are analysis results of benchmark return(1day).'
                        risk
@@ -99,14 +99,14 @@ from copy import deepcopy
 import qlib
 import fire
 import pandas as pd
+from qlib.config import C
 from qlib.constant import REG_CN
-from qlib.config import HIGH_FREQ_CONFIG
-from qlib.data import D
-from qlib.utils import exists_qlib_data, init_instance_by_config, flatten_dict
+from qlib.utils import init_instance_by_config, flatten_dict
 from qlib.workflow import R
 from qlib.workflow.record_temp import SignalRecord, PortAnaRecord
-from qlib.tests.data import GetData
 from qlib.backtest import collect_data
+
+from prepare_data import missing_parts, provider_paths
 
 
 class NestedDecisionExecutionWorkflow:
@@ -219,175 +219,149 @@ class NestedDecisionExecutionWorkflow:
         },
     }
 
-    def _init_qlib(self):
-        """initialize qlib"""
-        provider_uri_day = "~/.qlib/qlib_data/cn_data"  # target_dir
-        GetData().qlib_data(target_dir=provider_uri_day, region=REG_CN, version="v2", exists_skip=True)
-        provider_uri_1min = HIGH_FREQ_CONFIG.get("provider_uri")
-        GetData().qlib_data(
-            target_dir=provider_uri_1min, interval="1min", region=REG_CN, version="v2", exists_skip=True
-        )
-        provider_uri_map = {"1min": provider_uri_1min, "day": provider_uri_day}
-        qlib.init(provider_uri=provider_uri_map, dataset_cache=None, expression_cache=None)
+    def _init_qlib(self, minute=False):
+        paths = provider_paths(minute)
+        for freq, path in paths.items():
+            missing = missing_parts(path, freq)
+            if missing:
+                setup = "./setup.sh --minute" if minute else "./setup.sh"
+                raise SystemExit(f"Missing {freq} data in {path} ({', '.join(missing)}). Run {setup}.")
+            end_time = (
+                self.data_handler_config["end_time"]
+                if freq == "day"
+                else self.port_analysis_config["backtest"]["end_time"]
+            )
+            calendar = (path / "calendars" / f"{freq}.txt").read_text().strip().splitlines()
+            if not calendar or pd.Timestamp(calendar[-1]).normalize() < pd.Timestamp(end_time).normalize():
+                raise SystemExit(f"The {freq} calendar in {path} must cover {end_time}. Check QLIB_DATA_DIR.")
+        qlib.init(provider_uri=paths, region=REG_CN, dataset_cache=None, expression_cache=None)
 
-    def _train_model(self, model, dataset):
-        with R.start(experiment_name=self.exp_name):
+    def _execution_config(self, mode):
+        config = deepcopy(self.port_analysis_config)
+        config["backtest"]["benchmark"] = self.benchmark
+        if mode == "highfreq":
+            return config
+
+        config["backtest"]["exchange_kwargs"]["freq"] = "day"
+        config["executor"] = {
+            "class": "SimulatorExecutor",
+            "module_path": "qlib.backtest.executor",
+            "kwargs": {"time_per_step": "day", "generate_portfolio_metrics": True, "verbose": True},
+        }
+        if mode == "weekly":
+            # Qlib executes the entire last weekly step. Load quotes through its Friday.
+            end_time = pd.Timestamp(config["backtest"]["end_time"])
+            config["backtest"]["end_time"] = pd.offsets.Week(weekday=4).rollforward(end_time)
+            config["executor"] = {
+                "class": "NestedExecutor",
+                "module_path": "qlib.backtest.executor",
+                "kwargs": {
+                    "time_per_step": "week",
+                    "inner_executor": config["executor"],
+                    "inner_strategy": {
+                        "class": "SBBStrategyEMA",
+                        "module_path": "qlib.contrib.strategy.rule_strategy",
+                        "kwargs": {"instruments": self.market, "freq": "day"},
+                    },
+                    "track_data": True,
+                    "generate_portfolio_metrics": True,
+                },
+            }
+        return config
+
+    def _run(self, mode, collect=False):
+        self._init_qlib(minute=mode == "highfreq")
+        model = init_instance_by_config(self.task["model"])
+        dataset = init_instance_by_config(self.task["dataset"])
+        config = self._execution_config(mode)
+        config["strategy"] = {
+            "class": "TopkDropoutStrategy",
+            "module_path": "qlib.contrib.strategy.signal_strategy",
+            "kwargs": {
+                "topk": 50,
+                "n_drop": 5,
+            },
+        }
+        experiment_name = self.exp_name if mode == "highfreq" else f"{self.exp_name}-{mode}"
+        if collect:
+            experiment_name += "-collect"
+        with R.start(experiment_name=experiment_name):
             R.log_params(**flatten_dict(self.task))
             model.fit(dataset)
             R.save_objects(**{"params.pkl": model})
-
-            # prediction
             recorder = R.get_recorder()
-            sr = SignalRecord(model, dataset, recorder)
-            sr.generate()
+            SignalRecord(model, dataset, recorder).generate()
+            predictions = recorder.load_object("pred.pkl")
+            config["strategy"]["kwargs"]["signal"] = predictions
+            # Keep quotes for every predicted stock, including those that leave the index while held.
+            instruments = predictions.index.get_level_values("instrument").unique().tolist()
+            config["backtest"]["exchange_kwargs"]["codes"] = instruments
+            # Repeated EMA lookups are small and can share caches without spawning a pool per step.
+            C["joblib_backend"] = "threading"
+            if collect:
+                decisions = collect_data(executor=config["executor"], strategy=config["strategy"], **config["backtest"])
+                for decision in decisions:
+                    print(decision)
+            else:
+                indicator_method = None if mode == "daily" else "value_weighted"
+                PortAnaRecord(recorder, config, indicator_analysis_method=indicator_method).generate()
+        print(f"MLflow run ID: {recorder.id}")
 
     def backtest(self):
+        """Run daily portfolio selection with 30-minute and 5-minute execution."""
+        self._run("highfreq")
+
+    def backtest_highfreq(self):
+        """Run the intraday nested backtest (alias for backtest)."""
+        self.backtest()
+
+    def backtest_weekly(self):
+        """Run weekly portfolio selection with daily EMA order execution."""
+        self._run("weekly")
+
+    def collect_data(self, weekly=False):
+        """Print the generated trade decisions. Pass --weekly to use daily data only."""
+        self._run("weekly" if weekly else "highfreq", collect=True)
+
+    def check_diff_freq(self, recorder_id=None):
+        """Compare daily cumulative costs across two levels of an intraday run."""
         self._init_qlib()
-        model = init_instance_by_config(self.task["model"])
-        dataset = init_instance_by_config(self.task["dataset"])
-        self._train_model(model, dataset)
-        strategy_config = {
-            "class": "TopkDropoutStrategy",
-            "module_path": "qlib.contrib.strategy.signal_strategy",
-            "kwargs": {
-                "signal": (model, dataset),
-                "topk": 50,
-                "n_drop": 5,
-            },
+        no_runs = "No completed intraday backtest found. Run ./run.sh backtest_highfreq first."
+        try:
+            exp = R.get_exp(experiment_name=self.exp_name, create=False)
+        except ValueError as error:
+            raise SystemExit(no_runs) from error
+        if recorder_id is None:
+            recorders = exp.list_recorders(rtype="list", filter_string="attributes.status = 'FINISHED'", max_results=1)
+            if not recorders:
+                raise SystemExit(no_runs)
+            recorder = recorders[0]
+        else:
+            recorder = exp.get_recorder(recorder_id=recorder_id)
+
+        report_dir = PortAnaRecord.artifact_path
+        artifacts = recorder.list_artifacts(report_dir)
+        daily_report = f"{report_dir}/report_normal_1day.pkl"
+        intraday_report = next(
+            (path for path in artifacts if path.endswith(("/report_normal_30min.pkl", "/report_normal_30minute.pkl"))),
+            None,
+        )
+        if daily_report not in artifacts or intraday_report is None:
+            raise SystemExit(f"Run {recorder.id} is missing its daily or 30-minute report.")
+        costs = {
+            frequency: recorder.load_object(path)["total_cost"].resample("1D").last()
+            for frequency, path in (("30min", intraday_report), ("1day", daily_report))
         }
-        self.port_analysis_config["strategy"] = strategy_config
-        self.port_analysis_config["backtest"]["benchmark"] = self.benchmark
-
-        with R.start(experiment_name=self.exp_name, resume=True):
-            recorder = R.get_recorder()
-            par = PortAnaRecord(
-                recorder,
-                self.port_analysis_config,
-                indicator_analysis_method="value_weighted",
-            )
-            par.generate()
-
-        # user could use following methods to analysis the position
-        # report_normal_df = recorder.load_object("portfolio_analysis/report_normal_1day.pkl")
-        # from qlib.contrib.report import analysis_position
-        # analysis_position.report_graph(report_normal_df)
-
-    def collect_data(self):
-        self._init_qlib()
-        model = init_instance_by_config(self.task["model"])
-        dataset = init_instance_by_config(self.task["dataset"])
-        self._train_model(model, dataset)
-        executor_config = self.port_analysis_config["executor"]
-        backtest_config = self.port_analysis_config["backtest"]
-        backtest_config["benchmark"] = self.benchmark
-        strategy_config = {
-            "class": "TopkDropoutStrategy",
-            "module_path": "qlib.contrib.strategy.signal_strategy",
-            "kwargs": {
-                "signal": (model, dataset),
-                "topk": 50,
-                "n_drop": 5,
-            },
-        }
-        data_generator = collect_data(executor=executor_config, strategy=strategy_config, **backtest_config)
-        for trade_decision in data_generator:
-            print(trade_decision)
-
-    # the code below are for checking, users don't have to care about it
-    # The tests can be categorized into 2 types
-    # 1) comparing same backtest
-    # - Basic test idea: the shared accumulated value are equal in multiple levels
-    #   - Aligning the profit calculation between multiple levels and single levels.
-    # 2) comparing different backtest
-    # - Basic test idea:
-    #   - the daily backtest will be similar as multi-level(the data quality makes this gap smaller)
-
-    def check_diff_freq(self):
-        self._init_qlib()
-        exp = R.get_exp(experiment_name="backtest")
-        rec = next(iter(exp.list_recorders().values()))  # assuming this will get the latest recorder
-        for check_key in "account", "total_turnover", "total_cost":
-            check_key = "total_cost"
-
-            acc_dict = {}
-            for freq in ["30minute", "5minute", "1day"]:
-                acc_dict[freq] = rec.load_object(f"portfolio_analysis/report_normal_{freq}.pkl")[check_key]
-            acc_df = pd.DataFrame(acc_dict)
-            acc_resam = acc_df.resample("1d").last().dropna()
-            assert (acc_resam["30minute"] == acc_resam["1day"]).all()
+        aligned = pd.DataFrame(costs).dropna()
+        if aligned.empty:
+            raise ValueError("The run has no dates with both daily and 30-minute cost reports.")
+        pd.testing.assert_series_equal(aligned["30min"], aligned["1day"], check_names=False)
+        print(f"Daily and 30-minute cumulative costs match on {len(aligned)} days for {recorder.id}.")
 
     def backtest_only_daily(self):
-        """
-        This backtest is used for comparing the nested execution and single layer execution
-        Due to the low quality daily-level and miniute-level data, they are hardly comparable.
-        So it is used for detecting serious bugs which make the results different greatly.
-
-        .. code-block:: shell
-
-            [1724971:MainThread](2021-12-07 16:24:31,156) INFO - qlib.workflow - [record_temp.py:441] - Portfolio analysis record 'port_analysis_1day.pkl'
-            has been saved as the artifact of the Experiment 2
-            'The following are analysis results of benchmark return(1day).'
-                                   risk
-            mean               0.000651
-            std                0.012472
-            annualized_return  0.154967
-            information_ratio  0.805422
-            max_drawdown      -0.160445
-            'The following are analysis results of the excess return without cost(1day).'
-                                   risk
-            mean               0.001375
-            std                0.006103
-            annualized_return  0.327204
-            information_ratio  3.475016
-            max_drawdown      -0.024927
-            'The following are analysis results of the excess return with cost(1day).'
-                                   risk
-            mean               0.001184
-            std                0.006091
-            annualized_return  0.281801
-            information_ratio  2.998749
-            max_drawdown      -0.029568
-            [1724971:MainThread](2021-12-07 16:24:31,170) INFO - qlib.workflow - [record_temp.py:466] - Indicator analysis record 'indicator_analysis_1day.
-            pkl' has been saved as the artifact of the Experiment 2
-            'The following are analysis results of indicators(1day).'
-                 value
-            ffr    1.0
-            pa     0.0
-            pos    0.0
-            [1724971:MainThread](2021-12-07 16:24:31,188) INFO - qlib.timer - [log.py:113] - Time cost: 0.007s | waiting `async_log` Done
-
-        """
-        self._init_qlib()
-        model = init_instance_by_config(self.task["model"])
-        dataset = init_instance_by_config(self.task["dataset"])
-        self._train_model(model, dataset)
-        strategy_config = {
-            "class": "TopkDropoutStrategy",
-            "module_path": "qlib.contrib.strategy.signal_strategy",
-            "kwargs": {
-                "signal": (model, dataset),
-                "topk": 50,
-                "n_drop": 5,
-            },
-        }
-        pa_conf = deepcopy(self.port_analysis_config)
-        pa_conf["strategy"] = strategy_config
-        pa_conf["executor"] = {
-            "class": "SimulatorExecutor",
-            "module_path": "qlib.backtest.executor",
-            "kwargs": {
-                "time_per_step": "day",
-                "generate_portfolio_metrics": True,
-                "verbose": True,
-            },
-        }
-        pa_conf["backtest"]["benchmark"] = self.benchmark
-
-        with R.start(experiment_name=self.exp_name, resume=True):
-            recorder = R.get_recorder()
-            par = PortAnaRecord(recorder, pa_conf)
-            par.generate()
+        """Run the single-level daily comparison using daily data."""
+        self._run("daily")
 
 
 if __name__ == "__main__":
-    fire.Fire(NestedDecisionExecutionWorkflow)
+    fire.Fire(NestedDecisionExecutionWorkflow())
