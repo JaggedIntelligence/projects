@@ -3,19 +3,24 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
+usage='Usage: ./setup.sh [--market csi300|nasdaq100 | --minute | --deps-only]'
 case "${1:-}" in
     -h|--help)
-        printf 'Usage: ./setup.sh [--minute | --deps-only]\n'
+        printf '%s\n' "$usage"
         printf 'Installs the Python environment and daily CSI 300 data by default.\n'
         exit 0
         ;;
-    ''|--minute|--deps-only) ;;
-    *) printf 'Usage: ./setup.sh [--minute | --deps-only]\n' >&2; exit 2 ;;
+    ''|--minute|--deps-only)
+        if [[ "$#" -gt 1 ]]; then printf '%s\n' "$usage" >&2; exit 2; fi
+        ;;
+    --market)
+        if [[ "$#" -ne 2 || ( "$2" != csi300 && "$2" != nasdaq100 ) ]]; then
+            printf '%s\n' "$usage" >&2
+            exit 2
+        fi
+        ;;
+    *) printf '%s\n' "$usage" >&2; exit 2 ;;
 esac
-if [[ "$#" -gt 1 ]]; then
-    printf 'Usage: ./setup.sh [--minute | --deps-only]\n' >&2
-    exit 2
-fi
 
 if ! command -v uv >/dev/null; then
     printf 'Install uv first: https://docs.astral.sh/uv/getting-started/installation/\n' >&2

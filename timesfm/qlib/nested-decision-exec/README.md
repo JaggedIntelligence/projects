@@ -40,3 +40,14 @@ Setup stores the datasets in `.data/cn_data` and `.data/cn_data_1min`. It uses t
 ```
 
 Run `./run.sh backtest_only_daily` for the single-level daily comparison. `collect_data` prints simulated trade decisions to standard output. Backtests print an MLflow run ID and save models, predictions, and portfolio reports under `mlruns/<experiment-id>/<run-id>/artifacts/`.
+
+## Nasdaq-100 Weekly Backtest
+
+```bash
+./setup.sh --market nasdaq100
+./run.sh backtest_weekly --market nasdaq100
+```
+
+The Nasdaq-100 profile uses the public US daily archive under `.data/us_data` and benchmarks against QQQ. It trains on 2008–2016, validates on 2017–2019, and backtests from January 6 through November 6, 2020. The simulation starts with $1 million and charges 5 basis points per buy or sell. The risk report uses 252 trading days for annualization. Run `./run.sh backtest_only_daily --market nasdaq100` for the daily comparison.
+
+The public archive has gaps in historical constituent prices and omits VWAP. The profile uses the available Alpha158 features, skips scores without a closing price, and checks historical index membership at each rebalance. Order planning uses the preceding session's quotes. Simulated fills use the execution day's close. [Public Qlib datasets](https://github.com/SunsetWolf/qlib_dataset/releases/tag/v2)

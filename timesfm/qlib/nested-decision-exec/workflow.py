@@ -100,18 +100,63 @@ import qlib
 import fire
 import pandas as pd
 from qlib.config import C
-from qlib.constant import REG_CN
+from qlib.constant import REG_CN, REG_US
+from qlib.data import D
+from qlib.contrib.data.handler import Alpha158
+from qlib.contrib.evaluate import risk_analysis
 from qlib.utils import init_instance_by_config, flatten_dict
 from qlib.workflow import R
 from qlib.workflow.record_temp import SignalRecord, PortAnaRecord
-from qlib.backtest import collect_data
+from qlib.backtest import collect_data, get_exchange
+from qlib.backtest.high_performance_ds import NumpyQuote
+from qlib.backtest.signal import SignalWCache
 
-from prepare_data import missing_parts, provider_paths
+from prepare_data import BENCHMARKS, missing_parts, provider_paths
+
+
+class Alpha158WithoutVWAP(Alpha158):
+    def get_feature_config(self):
+        fields, names = super().get_feature_config()
+        selected = [(field, name) for field, name in zip(fields, names) if "$vwap" not in field]
+        return [field for field, _ in selected], [name for _, name in selected]
+
+
+class IndexMembershipSignal(SignalWCache):
+    def __init__(self, scores, market):
+        super().__init__(scores)
+        self.market = market
+
+    def get_signal(self, start_time, end_time):
+        signal = super().get_signal(start_time, end_time)
+        if signal is None:
+            return None
+        # Qlib ends the signal window just before the next rebalance starts at midnight.
+        rebalance_date = end_time.normalize() + pd.Timedelta(days=1)
+        members = D.list_instruments(
+            D.instruments(self.market), start_time=rebalance_date, end_time=rebalance_date, as_list=True
+        )
+        return signal.loc[signal.index.isin(members)]
+
+
+class PriorCloseQuote(NumpyQuote):
+    """Expose only the preceding session's data to the order planners."""
+
+    def __init__(self, quote_df, freq):
+        super().__init__(quote_df, freq, region=REG_US)
+        self.sessions = pd.DatetimeIndex(D.calendar(freq=freq))
+
+    def get_data(self, stock_id, start_time, end_time, field, method=None):
+        previous = self.sessions.searchsorted(start_time, side="left") - 1
+        if previous < 0:
+            return None
+        date = self.sessions[previous]
+        return super().get_data(stock_id, date, date, field, method)
 
 
 class NestedDecisionExecutionWorkflow:
     market = "csi300"
-    benchmark = "SH000300"
+    benchmark = BENCHMARKS[market]
+    region = REG_CN
     data_handler_config = {
         "start_time": "2008-01-01",
         "end_time": "2021-05-31",
@@ -219,12 +264,50 @@ class NestedDecisionExecutionWorkflow:
         },
     }
 
+    def __init__(self, market="csi300"):
+        if market not in BENCHMARKS:
+            raise SystemExit(f"Unknown market {market!r}. Choose {', '.join(BENCHMARKS)}.")
+        if market == "csi300":
+            return
+
+        self.market = market
+        self.benchmark = BENCHMARKS[market]
+        self.region = REG_US
+        self.exp_name = "nested-nasdaq100"
+        self.task = deepcopy(self.task)
+        dataset = self.task["dataset"]["kwargs"]
+        dataset["segments"] = {
+            "train": ("2008-01-02", "2016-12-28"),
+            "valid": ("2017-01-03", "2019-12-27"),
+            "test": ("2020-01-02", "2020-11-06"),
+        }
+        self.data_handler_config = dataset["handler"]["kwargs"]
+        self.data_handler_config.update(
+            instruments=market,
+            start_time=dataset["segments"]["train"][0],
+            end_time=dataset["segments"]["test"][1],
+            fit_start_time=dataset["segments"]["train"][0],
+            fit_end_time=dataset["segments"]["train"][1],
+        )
+        dataset["handler"].update({"class": "Alpha158WithoutVWAP", "module_path": __name__})
+        self.port_analysis_config = deepcopy(self.port_analysis_config)
+        self.port_analysis_config["backtest"].update(
+            start_time="2020-01-06",
+            end_time="2020-11-06",
+            account=1_000_000,
+            exchange_kwargs={
+                "freq": "day", "deal_price": "close", "open_cost": 0.0005, "close_cost": 0.0005, "min_cost": 0,
+            },
+        )
+
     def _init_qlib(self, minute=False):
-        paths = provider_paths(minute)
+        paths = provider_paths(minute, self.market)
         for freq, path in paths.items():
-            missing = missing_parts(path, freq)
+            missing = missing_parts(path, freq, self.market)
             if missing:
                 setup = "./setup.sh --minute" if minute else "./setup.sh"
+                if self.region == REG_US:
+                    setup = f"./setup.sh --market {self.market}"
                 raise SystemExit(f"Missing {freq} data in {path} ({', '.join(missing)}). Run {setup}.")
             end_time = (
                 self.data_handler_config["end_time"]
@@ -234,7 +317,7 @@ class NestedDecisionExecutionWorkflow:
             calendar = (path / "calendars" / f"{freq}.txt").read_text().strip().splitlines()
             if not calendar or pd.Timestamp(calendar[-1]).normalize() < pd.Timestamp(end_time).normalize():
                 raise SystemExit(f"The {freq} calendar in {path} must cover {end_time}. Check QLIB_DATA_DIR.")
-        qlib.init(provider_uri=paths, region=REG_CN, dataset_cache=None, expression_cache=None)
+        qlib.init(provider_uri=paths, region=self.region, dataset_cache=None, expression_cache=None)
 
     def _execution_config(self, mode):
         config = deepcopy(self.port_analysis_config)
@@ -265,9 +348,35 @@ class NestedDecisionExecutionWorkflow:
                     },
                     "track_data": True,
                     "generate_portfolio_metrics": True,
+                    "skip_empty_decision": self.region != REG_US,
                 },
             }
         return config
+
+    def _us_signal(self, predictions, backtest):
+        dates = predictions.index.get_level_values("datetime")
+        instruments = predictions.index.get_level_values("instrument").unique().tolist()
+        prices = D.features(instruments, ["$close"], start_time=dates.min(), end_time=dates.max())["$close"]
+        prices = prices.reorder_levels(predictions.index.names).reindex(predictions.index)
+        usable = prices.notna() & prices.gt(0)
+        print(f"Excluded {(~usable).sum()} Nasdaq-100 signals with missing or invalid closing prices.")
+        begin, end = backtest["start_time"], backtest["end_time"]
+        benchmark = D.features([self.benchmark], ["$close/Ref($close,1)-1"], start_time=begin, end_time=end)
+        sessions = D.calendar(start_time=begin, end_time=end)
+        if benchmark.droplevel("instrument").reindex(sessions).isna().any().any():
+            raise ValueError(f"{self.benchmark} returns must cover every backtest session.")
+        return predictions.loc[usable]
+
+    def _record_us_risk(self, recorder):
+        report_dir = PortAnaRecord.artifact_path
+        daily = recorder.load_object(f"{report_dir}/report_normal_1day.pkl")
+        returns = {"benchmark": daily["bench"], "excess_return_without_cost": daily["return"] - daily["bench"]}
+        returns["excess_return_with_cost"] = returns["excess_return_without_cost"] - daily["cost"]
+        analysis = pd.concat({name: risk_analysis(values, N=252, freq=None) for name, values in returns.items()})
+        metrics = flatten_dict(analysis["risk"].unstack().T.to_dict())
+        recorder.log_metrics(**{f"1day.{name}": value for name, value in metrics.items()})
+        recorder.save_objects(artifact_path=report_dir, **{"port_analysis_1day.pkl": analysis})
+        print(analysis)
 
     def _run(self, mode, collect=False):
         self._init_qlib(minute=mode == "highfreq")
@@ -287,24 +396,45 @@ class NestedDecisionExecutionWorkflow:
             experiment_name += "-collect"
         with R.start(experiment_name=experiment_name):
             R.log_params(**flatten_dict(self.task))
+            if self.region == REG_US:
+                R.log_params(market=self.market, **flatten_dict(config["backtest"]))
             model.fit(dataset)
             R.save_objects(**{"params.pkl": model})
             recorder = R.get_recorder()
             SignalRecord(model, dataset, recorder).generate()
             predictions = recorder.load_object("pred.pkl")
-            config["strategy"]["kwargs"]["signal"] = predictions
+            signal = predictions
+            if self.region == REG_US:
+                predictions = self._us_signal(predictions, config["backtest"])
+                signal = IndexMembershipSignal(predictions, self.market)
+            config["strategy"]["kwargs"]["signal"] = signal
             # Keep quotes for every predicted stock, including those that leave the index while held.
             instruments = predictions.index.get_level_values("instrument").unique().tolist()
             config["backtest"]["exchange_kwargs"]["codes"] = instruments
             # Repeated EMA lookups are small and can share caches without spawning a pool per step.
             C["joblib_backend"] = "threading"
+            if self.region == REG_US:
+                backtest = config["backtest"]
+                earlier = D.calendar(end_time=pd.Timestamp(backtest["start_time"]) - pd.Timedelta(days=1))
+                planning_exchange = get_exchange(
+                    start_time=earlier[-1], end_time=backtest["end_time"],
+                    quote_cls=PriorCloseQuote, **backtest["exchange_kwargs"],
+                )
+                config["strategy"]["kwargs"]["trade_exchange"] = planning_exchange
+                if mode == "weekly":
+                    config["executor"]["kwargs"]["inner_strategy"]["kwargs"]["trade_exchange"] = planning_exchange
             if collect:
                 decisions = collect_data(executor=config["executor"], strategy=config["strategy"], **config["backtest"])
                 for decision in decisions:
                     print(decision)
             else:
                 indicator_method = None if mode == "daily" else "value_weighted"
-                PortAnaRecord(recorder, config, indicator_analysis_method=indicator_method).generate()
+                risk_freq = [] if self.region == REG_US else None
+                PortAnaRecord(
+                    recorder, config, risk_analysis_freq=risk_freq, indicator_analysis_method=indicator_method
+                ).generate()
+                if self.region == REG_US:
+                    self._record_us_risk(recorder)
         print(f"MLflow run ID: {recorder.id}")
 
     def backtest(self):
@@ -315,9 +445,10 @@ class NestedDecisionExecutionWorkflow:
         """Run the intraday nested backtest (alias for backtest)."""
         self.backtest()
 
-    def backtest_weekly(self):
+    def backtest_weekly(self, market=None):
         """Run weekly portfolio selection with daily EMA order execution."""
-        self._run("weekly")
+        workflow = self if market is None else type(self)(market)
+        workflow._run("weekly")
 
     def collect_data(self, weekly=False):
         """Print the generated trade decisions. Pass --weekly to use daily data only."""
@@ -358,9 +489,10 @@ class NestedDecisionExecutionWorkflow:
         pd.testing.assert_series_equal(aligned["30min"], aligned["1day"], check_names=False)
         print(f"Daily and 30-minute cumulative costs match on {len(aligned)} days for {recorder.id}.")
 
-    def backtest_only_daily(self):
+    def backtest_only_daily(self, market=None):
         """Run the single-level daily comparison using daily data."""
-        self._run("daily")
+        workflow = self if market is None else type(self)(market)
+        workflow._run("daily")
 
 
 if __name__ == "__main__":
