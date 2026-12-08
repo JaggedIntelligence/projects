@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMD Selloff & Deep-Dive Valuation Report — December 8, 2026</title>
+<style>
+  :root {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-card: #1e293b;
+    --bg-table-header: #0b1120;
+    --bg-table-row-alt: #162033;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-red: #ef4444;
+    --accent-red-soft: rgba(239, 68, 68, 0.15);
+    --accent-green: #10b981;
+    --accent-green-soft: rgba(16, 185, 129, 0.15);
+    --accent-blue: #3b82f6;
+    --accent-blue-soft: rgba(59, 130, 246, 0.15);
+    --accent-amber: #f59e0b;
+    --accent-amber-soft: rgba(245, 158, 11, 0.15);
+    --border-color: #334155;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+  }
+
+  .header-title h1 {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.35rem;
+  }
+
+  .header-title p {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .badge-red {
+    background: var(--accent-red-soft);
+    color: var(--accent-red);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+
+  .badge-blue {
+    background: var(--accent-blue-soft);
+    color: var(--accent-blue);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+  }
+
+  .badge-green {
+    background: var(--accent-green-soft);
+    color: var(--accent-green);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .badge-amber {
+    background: var(--accent-amber-soft);
+    color: var(--accent-amber);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .kpi-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 1.25rem;
+  }
+
+  .kpi-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    margin-bottom: 0.4rem;
+  }
+
+  .kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+
+  .kpi-sub {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  .text-red { color: var(--accent-red); }
+  .text-green { color: var(--accent-green); }
+  .text-blue { color: var(--accent-blue); }
+  .text-amber { color: var(--accent-amber); }
+
+  section {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.75rem;
+    margin-bottom: 2rem;
+  }
+
+  section h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.75rem;
+  }
+
+  section h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 1.35rem 0 0.6rem 0;
+  }
+
+  section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-size: 0.96rem;
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+    margin: 1rem 0;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.92rem;
+  }
+
+  th {
+    background-color: var(--bg-table-header);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+    vertical-align: top;
+  }
+
+  tr:nth-child(even) td {
+    background-color: var(--bg-table-row-alt);
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  ul.styled-list {
+    list-style: none;
+    margin: 0.75rem 0;
+  }
+
+  ul.styled-list li {
+    position: relative;
+    padding-left: 1.4rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+  }
+
+  ul.styled-list li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--accent-blue);
+    font-weight: bold;
+    font-size: 1.2rem;
+    line-height: 1.35;
+  }
+
+  ul.styled-list li strong {
+    color: var(--text-primary);
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .callout {
+    background-color: rgba(15, 23, 42, 0.65);
+    border-left: 4px solid var(--accent-blue);
+    padding: 1rem 1.25rem;
+    border-radius: 0 8px 8px 0;
+    margin-top: 1rem;
+  }
+
+  .callout.amber {
+    border-left-color: var(--accent-amber);
+  }
+
+  .callout-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.3rem;
+    font-size: 0.95rem;
+  }
+
+  .callout p {
+    margin-bottom: 0;
+    font-size: 0.9rem;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border-color);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-title">
+      <h1>AMD 3-Session Selloff &amp; Deep-Dive Analysis</h1>
+      <p>NASDAQ: AMD &bull; Market Snapshot &amp; Fundamental Review as of December 8, 2026</p>
+    </div>
+    <div>
+      <span class="badge badge-red">3-Day Slide: -14.8% ($490.43 &rarr; ~$418.24)</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Intraday Price (Dec 8)</div>
+      <div class="kpi-value">~$418.24</div>
+      <div class="kpi-sub text-red">-2.44% today (-14.8% vs. Dec 3)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">52-Week Range</div>
+      <div class="kpi-value">$188.22 – $658.52</div>
+      <div class="kpi-sub">Market Cap: ~$684B &bull; Beta: 2.57</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Forward P/E (2027E)</div>
+      <div class="kpi-value">~25.0x – 27.9x</div>
+      <div class="kpi-sub">Trailing P/E: ~90.9x</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Q4 2026 Revenue Guide</div>
+      <div class="kpi-value">$17.0B &plusmn; 3%</div>
+      <div class="kpi-sub text-green">+65.5% YoY &bull; +27.1% QoQ</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: 3-SESSION SELLOFF BREAKDOWN -->
+  <section>
+    <h2>1. Three-Session Selloff Breakdown &amp; Catalysts</h2>
+    <p>Advanced Micro Devices (AMD) has fallen roughly <strong>14.8%</strong> over the past three trading sessions—sliding from Thursday’s close of $490.43 to ~$418.24 intraday on Tuesday, December 8, 2026. The pullback stems from broader AI sector contagion rather than company-specific operational setbacks.</p>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Session</th>
+            <th>Closing / Intraday Price</th>
+            <th>Daily Change</th>
+            <th>Primary Catalysts</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Friday, Dec 4</strong></td>
+            <td>$451.14</td>
+            <td class="text-red"><strong>-8.01%</strong></td>
+            <td>Reports that OpenAI's annualized revenue stalled near $50B (~20% below internal targets) sparked fears over AI customer spending pace.</td>
+          </tr>
+          <tr>
+            <td><strong>Monday, Dec 7</strong></td>
+            <td>$428.69</td>
+            <td class="text-red"><strong>-4.98%</strong></td>
+            <td>Nvidia delayed its 10-Q filing amid an internal board investigation; Bloomberg Intelligence cut its 2027–2030 neocloud spending forecast by ~40%.</td>
+          </tr>
+          <tr>
+            <td><strong>Tuesday, Dec 8</strong> <em>(Intraday)</em></td>
+            <td>~$418.24</td>
+            <td class="text-red"><strong>~-2.44%</strong></td>
+            <td>Follow-through technical selling after breaching key moving averages and macro caution ahead of the Fed rate decision and Broadcom earnings.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Core Macro &amp; Sector Drivers</h3>
+    <ul class="styled-list">
+      <li><strong>OpenAI Revenue Miss &amp; Order Book Sensitivity:</strong> <em>The Wall Street Journal</em> reported OpenAI ended November with ~$50B in annualized revenue (flat since September and ~20% below internal targets). Because AMD’s multi-year bull case leans on a 6-gigawatt Instinct GPU deal with OpenAI, signs of top-line deceleration at frontier labs immediately pressured AMD’s multiple.</li>
+      <li><strong>Neocloud CapEx Revisions:</strong> Bloomberg Intelligence lowered its 2027–2030 neocloud capital expenditure forecast by roughly 40% to $754.8 billion, triggering broad de-risking across GPU designers, foundry partners (TSMC), and data center hosts (Oracle).</li>
+      <li><strong>Nvidia’s Delayed 10-Q &amp; Export Control Fears:</strong> Nvidia disclosed an independent board review into potential export-control violations and material weaknesses in financial reporting controls, compounding regulatory anxiety after Senate Banking Committee hearings and Anthropic CEO Dario Amodei’s renewed call for an AI slowdown.</li>
+      <li><strong>High-Beta Multiple Compression:</strong> Entering December up roughly 100% YTD with a trailing P/E above 90x and a beta of 2.57, AMD experienced outsized profit-taking that overshadowed Monday’s post-market acquisition of robotics simulation firm Robotec.ai.</li>
+    </ul>
+  </section>
+
+  <!-- SECTION 2: TECHNICAL SUPPORT LEVELS & OPTIONS ACTIVITY -->
+  <section>
+    <h2>2. Technical Support Levels &amp; Options Activity</h2>
+    <p>AMD’s sharp three-day decline pushed the stock below short- and medium-term trendlines, elevating implied volatility and driving heavy institutional hedging in the options market.</p>
+
+    <div class="two-col">
+      <div>
+        <h3>Key Technical Levels &amp; Indicators</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Technical Marker</th>
+                <th>Price Level</th>
+                <th>Significance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Resistance 2</strong></td>
+                <td>$463.56</td>
+                <td>Secondary overhead supply zone</td>
+              </tr>
+              <tr>
+                <td><strong>Resistance 1 / 7-Day SMA</strong></td>
+                <td>$451.20 – $452.46</td>
+                <td>Friday close &amp; immediate recovery hurdle</td>
+              </tr>
+              <tr>
+                <td><strong>20-Day SMA / Pivot</strong></td>
+                <td>$435.36 – $440.33</td>
+                <td>Broken short-term support; now acts as resistance</td>
+              </tr>
+              <tr>
+                <td><strong>Immediate Support (S1)</strong></td>
+                <td><strong>$424.26</strong></td>
+                <td>Breached intraday Dec 8 (intraday low: $414.68)</td>
+              </tr>
+              <tr>
+                <td><strong>Major Support (S2)</strong></td>
+                <td><strong>$407.16</strong></td>
+                <td>Key structural floor above $400 psychological mark</td>
+              </tr>
+              <tr>
+                <td><strong>Lower Bollinger Band</strong></td>
+                <td><strong>$398.84</strong></td>
+                <td>2-standard-deviation downside volatility boundary</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="styled-list">
+          <li><strong>Volatility &amp; Momentum:</strong> AMD’s 14-day RSI sits near neutral-bearish territory (~46.2), while its daily Average True Range (ATR) of <strong>$28.55</strong> highlights wide intraday swings (~6.8% daily range).</li>
+          <li><strong>Trend Posture:</strong> Bulls need a decisive daily reclaim above <strong>$452.46</strong> to neutralize the breakdown; failure to hold <strong>$407.16</strong> exposes the $398.84 lower Bollinger Band.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Derivatives &amp; Options Flow Signals</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Options Metric</th>
+                <th>Reading</th>
+                <th>Market Interpretation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>30-Day Implied Volatility</strong></td>
+                <td><strong>72.0%</strong> (85th %ile)</td>
+                <td>Elevated option premiums pricing in ~&plusmn;4.5% near-term moves</td>
+              </tr>
+              <tr>
+                <td><strong>Daily Volume vs. 30D Avg</strong></td>
+                <td>~847K – 855K</td>
+                <td>Heavy institutional turnover during the selloff</td>
+              </tr>
+              <tr>
+                <td><strong>Open Interest Skew</strong></td>
+                <td>53% Puts / 46% Calls</td>
+                <td>Total OI of ~3.84M contracts leans defensive</td>
+              </tr>
+              <tr>
+                <td><strong>Dec 18 $400 Put OI</strong></td>
+                <td>15.59K (+169%)</td>
+                <td>Primary downside hedge wall for December monthly expiry</td>
+              </tr>
+              <tr>
+                <td><strong>Dec 18 $350 Put OI</strong></td>
+                <td>9.49K (+171%)</td>
+                <td>Secondary tail-risk protection building below $400</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="styled-list">
+          <li><strong>Aggressive Put Hedging:</strong> During Friday’s 8% drop, select out-of-the-money put contracts surged up to 1,200%, with open interest jumping sharply at the <strong>Dec 18 $400</strong> and <strong>$350</strong> strikes.</li>
+          <li><strong>Upside Call Overhang:</strong> Over 12.1K calls sit at the Dec 18 $490 strike (down >50% in value), creating overhead dealer delta supply on rallies toward $450–$490.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: FORWARD VALUATION COMPARISON -->
+  <section>
+    <h2>3. Forward Valuation: AMD vs. Nvidia &amp; Broadcom</h2>
+    <p>Even after shedding nearly 15% over three sessions (and ~36% from its October 2026 all-time high of $658.52), AMD continues to trade at a significant valuation premium relative to Nvidia (NVDA) and Broadcom (AVGO).</p>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Metric (as of Dec 8, 2026)</th>
+            <th>AMD (NASDAQ: AMD)</th>
+            <th>Nvidia (NASDAQ: NVDA)</th>
+            <th>Broadcom (NASDAQ: AVGO)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Share Price (Intraday)</strong></td>
+            <td>~$418.24</td>
+            <td>~$130.04</td>
+            <td>~$311.50</td>
+          </tr>
+          <tr>
+            <td><strong>Market Capitalization</strong></td>
+            <td>~$684B</td>
+            <td>~$3.15T</td>
+            <td>~$1.49T</td>
+          </tr>
+          <tr>
+            <td><strong>Trailing P/E Ratio</strong></td>
+            <td>~90.9x</td>
+            <td>~14.0x</td>
+            <td>~39.8x</td>
+          </tr>
+          <tr>
+            <td><strong>Forward P/E (Next 12M / 2027E)</strong></td>
+            <td><strong>~25.0x – 27.9x</strong></td>
+            <td><strong>~8.6x – 9.5x</strong></td>
+            <td><strong>~17.0x – 19.6x</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Latest Qtr Data Center / AI Rev</strong></td>
+            <td>$8.55B (+97% YoY)</td>
+            <td>$107.61B (+110% YoY)</td>
+            <td>$16.70B (+221% YoY AI semis)</td>
+          </tr>
+          <tr>
+            <td><strong>Non-GAAP Gross Margin</strong></td>
+            <td>~56.0% (Q3) / ~55.0% (Q4E)</td>
+            <td>~71.1%</td>
+            <td>~77%+ (Semis/Software blend)</td>
+          </tr>
+          <tr>
+            <td><strong>2027 Consensus Growth</strong></td>
+            <td>Rev: +81% to +83% &bull; EPS: +115% to +118%</td>
+            <td>Rev: +65%+ &bull; EPS: +70% (FY28)</td>
+            <td>AI Semi Rev expected to ~2x</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout amber">
+      <div class="callout-title">Key Valuation Takeaway: Paying for Operating Leverage vs. Governance Discount</div>
+      <p>At ~25x–28x 2027 consensus earnings ($15.35–$17.61 EPS), AMD trades at nearly <strong>3x Nvidia’s forward multiple</strong> (~9x) and a <strong>~45% premium to Broadcom</strong> (~17x–19x). Bears argue AMD’s multiple already prices in flawless 2027 execution and carries potential dilution from up to 320 million customer warrant shares. Bulls counter that Nvidia’s depressed multiple reflects 10-Q/governance uncertainty and slower percentage growth off a $100B+ quarterly base, whereas AMD is entering a steep margin-expansion cycle as data center mix scales.</p>
+    </div>
+  </section>
+
+  <!-- SECTION 4: Q4 GUIDANCE & 2027 DATA CENTER ASSUMPTIONS -->
+  <section>
+    <h2>4. Q4 2026 Guidance &amp; 2027 Data Center Revenue Assumptions</h2>
+    <p>Management’s financial outlook underscores a major structural inflection: Q4 2026 is projected to be the first quarter in which AMD’s Data Center AI GPU revenue surpasses its traditional server CPU business.</p>
+
+    <h3>Q4 2026 Official Guidance vs. Q3 Actuals</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Financial Metric</th>
+            <th>Q3 2026 Actual</th>
+            <th>Q4 2026 Guidance / Implied</th>
+            <th>Growth Trajectory</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Total Revenue</strong></td>
+            <td>$13.38B</td>
+            <td><strong>$17.0B &plusmn; 3%</strong> ($16.49B–$17.51B)</td>
+            <td>+65.5% YoY &bull; +27.1% QoQ (6-yr high)</td>
+          </tr>
+          <tr>
+            <td><strong>Data Center Segment</strong></td>
+            <td>$8.55B (63.9% of sales)</td>
+            <td><strong>~$12.8B implied</strong> (+50% QoQ)</td>
+            <td>AI GPU revenue (~$7.5B est.) overtakes server CPU</td>
+          </tr>
+          <tr>
+            <td><strong>Non-GAAP Gross Margin</strong></td>
+            <td>56.0%</td>
+            <td><strong>~55.0%</strong></td>
+            <td>Slight mix shift as Helios racks ramp</td>
+          </tr>
+          <tr>
+            <td><strong>Consensus Full-Year 2026</strong></td>
+            <td>—</td>
+            <td>Rev: ~$52.2B &bull; EPS: ~$6.15 – $8.09</td>
+            <td>FY26 revenue +50.5% YoY; EPS +93% to +94% YoY</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Core Assumptions Behind AMD’s 2027 >80% Revenue Growth Target</h3>
+    <ul class="styled-list">
+      <li><strong>Data Center Mix Exceeding 80% of Total Revenue:</strong> Management projects full-year 2027 total revenue to grow <strong>more than 80%</strong> (Street consensus sits near $95.8B), with the Data Center segment expanding to account for <strong>&gt;80% of AMD’s top line</strong>.</li>
+      <li><strong>Helios Rack-Scale &amp; Instinct MI450/MI455X Ramp:</strong> Data center GPU revenue is projected to "significantly more than double" in 2027 as initial Q4 2026 shipments of rack-scale <strong>Helios</strong> systems scale across hyperscalers and OEMs (HPE, Dell, Lenovo).</li>
+      <li><strong>Multi-Gigawatt Anchor Commitments:</strong> The 2027 GPU trajectory assumes timely execution on multi-year deployments—including up to <strong>6 GW</strong> each for OpenAI and Meta Platforms (initial 1 GW tranches beginning late 2026) and up to <strong>2 GW</strong> for Anthropic (first 1 GW slated for H1 2027).</li>
+      <li><strong>2nm "Venice" EPYC Server CPU Doubling:</strong> Management expects server CPU revenue to <strong>double YoY in 2027</strong>, supported by TSMC doubling 2nm wafer capacity, 20% more Venice platform designs than Turin, and continued share gains amid rival CPU supply tightness.</li>
+      <li><strong>Operating Margin Expansion:</strong> CFO Jean Hu expects 2027 operating expenses to grow at less than half the pace of revenue, driving substantial operating leverage and consensus 2027 EPS growth of <strong>+115% to +118%</strong> ($15.35–$17.61).</li>
+    </ul>
+
+    <div class="callout">
+      <div class="callout-title">Key Execution Risks to Watch</div>
+      <p>The primary risk to AMD’s 2027 model is deployment timing: if frontier labs (such as OpenAI) slow data center build-outs due to monetization or power bottlenecks, or if Helios rack shipments experience supply-chain delays, data center growth could decelerate from >80% toward ~50%—compressing AMD’s 27x forward multiple.</p>
+    </div>
+  </section>
+
+  <footer>
+    Compiled on December 8, 2026 &bull; Market data and consensus estimates reflect intraday figures as of publication. For informational purposes only; not investment advice.
+  </footer>
+
+</div>
+</body>
+</html>
