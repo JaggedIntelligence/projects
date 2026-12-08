@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Sharpe Ratio (2 vs 5) &amp; Volatility (2% vs 8%)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-green: #059669;
+      --accent-green-soft: #ecfdf5;
+      --accent-amber: #d97706;
+      --accent-amber-soft: #fffbeb;
+      --shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 2.5rem 1.25rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin-bottom: 0.75rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 760px;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow);
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 0.75rem;
+      color: var(--text);
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 1.5rem 0 0.65rem;
+      color: var(--text);
+    }
+
+    p {
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    .lead-box {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--accent);
+      padding: 1rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 1.25rem;
+    }
+
+    .formula-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 0.9rem 1.25rem;
+      margin: 1.25rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+
+    .formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 600;
+      color: #1e3a8a;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .scenario-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .scenario-card h4 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+
+    .metric-item {
+      font-size: 0.93rem;
+    }
+
+    .tag-s2, .tag-s5 {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      margin-right: 0.35rem;
+    }
+
+    .tag-s2 {
+      background: var(--accent-amber-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .tag-s5 {
+      background: var(--accent-green-soft);
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .math-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 0.2rem;
+    }
+
+    .callout-warning {
+      background: var(--accent-amber-soft);
+      border: 1px solid #fde68a;
+      border-left: 4px solid var(--accent-amber);
+      border-radius: 8px;
+      padding: 1.1rem 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .callout-warning h3 {
+      margin-top: 0;
+      color: #92400e;
+      font-size: 1rem;
+    }
+
+    .callout-warning ul {
+      margin-left: 1.25rem;
+      margin-top: 0.4rem;
+    }
+
+    .callout-warning li {
+      margin-bottom: 0.4rem;
+      font-size: 0.94rem;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1.25rem 0 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+
+    thead {
+      background: var(--surface-alt);
+    }
+
+    th, td {
+      padding: 0.9rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .table-note {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-bottom: 1.5rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .vol-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.35rem;
+      background: var(--surface);
+    }
+
+    .vol-card.low-vol {
+      border-top: 4px solid var(--accent-green);
+    }
+
+    .vol-card.high-vol {
+      border-top: 4px solid var(--accent-amber);
+    }
+
+    .vol-card h3 {
+      margin-top: 0;
+      font-size: 1.08rem;
+    }
+
+    .vol-card ul {
+      margin-left: 1.2rem;
+      margin-top: 0.5rem;
+    }
+
+    .vol-card li {
+      margin-bottom: 0.55rem;
+      font-size: 0.94rem;
+    }
+
+    .vol-card ul ul {
+      margin-top: 0.35rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 2rem;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 1.25rem 0.75rem;
+      }
+      .section-card {
+        padding: 1.25rem;
+      }
+      h1 {
+        font-size: 1.55rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">Quantitative Portfolio Reference</span>
+      <h1>Portfolio Sharpe Ratio (2 vs. 5) &amp; Volatility (2% vs. 8%)</h1>
+      <p class="subtitle">
+        A practical breakdown of risk-adjusted returns, annualized standard deviation swings, and real-world strategy profiles.
+      </p>
+    </header>
+
+    <!-- PART 1: SHARPE RATIO 2 VS 5 -->
+    <section class="section-card">
+      <h2>Part 1: Portfolio Sharpe Ratio — 2 vs. 5</h2>
+      
+      <div class="lead-box">
+        <p style="margin-bottom: 0;">
+          A <strong>Sharpe ratio of 2</strong> means you earn <strong>2 units of excess return</strong> (return above the risk-free rate) for every <strong>1 unit of volatility</strong> (standard deviation), while a <strong>Sharpe ratio of 5</strong> means you earn <strong>5 units of excess return</strong> per unit of volatility.
+        </p>
+      </div>
+
+      <p>
+        In practice, a Sharpe ratio of 2 is considered very strong for multi-asset or active portfolios, whereas a Sharpe ratio of 5 is rare in long-term public markets and typically shows up in short-term, capacity-constrained strategies like market making or statistical arbitrage.
+      </p>
+
+      <div class="formula-bar">
+        <span class="formula">Sharpe = (Portfolio Return − Risk-Free Rate) / Volatility</span>
+        <span><strong>Baseline Assumption:</strong> 4% Risk-Free Rate</span>
+      </div>
+
+      <div class="grid-3">
+        <!-- Scenario 1 -->
+        <div class="scenario-card">
+          <h4>1. Same Volatility (5% Std Dev)</h4>
+          <div class="metric-item">
+            <span class="tag-s2">Sharpe 2</span> <strong>14% return</strong>
+            <span class="math-inline">(14% − 4%) / 5% = 2.0</span>
+            <p style="margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--text-muted);">
+              A solid active or hedged portfolio with smooth swings.
+            </p>
+          </div>
+          <div class="metric-item">
+            <span class="tag-s5">Sharpe 5</span> <strong>29% return</strong>
+            <span class="math-inline">(29% − 4%) / 5% = 5.0</span>
+            <p style="margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--text-muted);">
+              Generating 29% annually with only 5% volatility is elite and usually requires tight edge, high turnover, or leverage.
+            </p>
+          </div>
+        </div>
+
+        <!-- Scenario 2 -->
+        <div class="scenario-card">
+          <h4>2. Same Return (12% Annual)</h4>
+          <div class="metric-item">
+            <span class="tag-s2">Sharpe 2</span> <strong>4% volatility</strong>
+            <span class="math-inline">(12% − 4%) / 4% = 2.0</span>
+            <p style="margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--text-muted);">
+              Steady compounding with modest drawdowns.
+            </p>
+          </div>
+          <div class="metric-item">
+            <span class="tag-s5">Sharpe 5</span> <strong>1.6% volatility</strong>
+            <span class="math-inline">(12% − 4%) / 1.6% = 5.0</span>
+            <p style="margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--text-muted);">
