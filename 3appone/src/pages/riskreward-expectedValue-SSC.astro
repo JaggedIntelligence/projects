@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Performance &amp; Risk Metrics: 1:4 R:R, Sharpe, Sortino, Calmar &amp; Monte Carlo</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --positive: #059669;
+    --positive-soft: #ecfdf5;
+    --negative: #dc2626;
+    --negative-soft: #fef2f2;
+    --warning: #d97706;
+    --warning-soft: #fffbeb;
+    --code-bg: #f1f5f9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    line-height: 1.6;
+    padding: 2.5rem 1.25rem;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    padding: 2.5rem;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    margin-bottom: 0.75rem;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    margin-bottom: 0.4rem;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.15rem;
+  }
+
+  .kpi-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--positive);
+    line-height: 1.2;
+  }
+
+  .kpi-value.accent {
+    color: var(--accent);
+  }
+
+  .kpi-value.negative {
+    color: var(--negative);
+  }
+
+  .kpi-sub {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 0.3rem;
+  }
+
+  section {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  section:last-of-type {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 0.85rem;
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 1.35rem 0 0.6rem 0;
+  }
+
+  p {
+    margin-bottom: 1rem;
+    color: var(--text-main);
+  }
+
+  .formula-box {
+    background: var(--code-bg);
+    border-left: 4px solid var(--accent);
+    padding: 0.9rem 1.25rem;
+    border-radius: 0 8px 8px 0;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.9rem;
+    margin: 0.85rem 0 1.25rem 0;
+    overflow-x: auto;
+  }
+
+  ul {
+    padding-left: 1.4rem;
+    margin-bottom: 1rem;
+  }
+
+  li {
+    margin-bottom: 0.45rem;
+  }
+
+  .pill-win {
+    display: inline-block;
+    background: var(--positive-soft);
+    color: var(--positive);
+    font-weight: 600;
+    padding: 0.05rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+  }
+
+  .pill-loss {
+    display: inline-block;
+    background: var(--negative-soft);
+    color: var(--negative);
+    font-weight: 600;
+    padding: 0.05rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 1rem 0 1.25rem 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.92rem;
+  }
+
+  thead {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    padding: 0.75rem 0.95rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  td {
+    padding: 0.75rem 0.95rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .math {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .val-bold {
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .val-highlight {
+    font-weight: 700;
+    color: var(--positive);
+  }
+
+  .val-danger {
+    font-weight: 700;
+    color: var(--negative);
+  }
+
+  .callout {
+    background: var(--accent-soft);
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    font-size: 0.92rem;
+    color: #1e3a8a;
+    margin-top: 1rem;
+  }
+
+  .callout.warning {
+    background: var(--warning-soft);
+    border-color: #fde68a;
+    color: #92400e;
+  }
+
+  .footnote {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-top: 0.75rem;
+  }
+
+  /* Interactive Calculator Styling */
+  .calc-panel {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .calc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-action {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-action:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-action.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  .btn-action.primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+  }
+
+  .calc-inputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.15rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .input-group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+  }
+
+  .input-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .input-top label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .input-val-badge {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .input-hint {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+  }
+
+  .calc-outputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .out-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.95rem 1rem;
+  }
+
+  .out-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+  }
+
+  .out-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .out-value.pos {
+    color: var(--positive);
+  }
+
+  .out-value.neg {
+    color: var(--negative);
+  }
+
+  .out-value.acc {
+    color: var(--accent);
+  }
+
+  .out-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+  }
+
+  /* Monte Carlo Chart Box */
+  .mc-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+  }
+
+  .mc-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .mc-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .mc-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .mode-toggle {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .mode-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+
+  .mc-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .swatch {
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  .swatch.dashed {
+    border-top: 2px dashed #0f172a;
+    background: transparent;
+    height: 0;
+  }
+
+  .canvas-container {
+    position: relative;
+    width: 100%;
+    height: 340px;
+  }
+
+  canvas#mcCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .mc-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .mc-stat-item {
+    font-size: 0.82rem;
+  }
+
+  .mc-stat-label {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .mc-stat-val {
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--text-main);
+  }
+
+  footer {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  @media (max-width: 600px) {
+    .container {
+      padding: 1.5rem;
+    }
+    h1 {
+      font-size: 1.45rem;
+    }
+    .canvas-container {
+      height: 270px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <span class="badge">Quantitative Trading Analysis</span>
+    <h1>Expected R, Sharpe, Sortino, Calmar &amp; Monte Carlo</h1>
+    <p class="subtitle">Performance &amp; drawdown modeling for a <strong>1:4 Risk-to-Reward</strong> strategy with a <strong>50% Win Rate</strong></p>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Expected Value (Expectancy)</div>
+      <div class="kpi-value">+1.50R</div>
+      <div class="kpi-sub">Net average return per trade</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Per-Trade Sharpe / Sortino</div>
+      <div class="kpi-value accent">0.60 / 2.12</div>
+      <div class="kpi-sub">&sigma; = 2.50R &bull; &sigma;<sub>d</sub> = 0.71R</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Max Drawdown (10 Losses)</div>
+      <div class="kpi-value negative">10.0R (9.56%)</div>
+      <div class="kpi-sub">Fixed R vs. 1% compounded risk</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Calmar Ratio (100 Trades/Yr)</div>
+      <div class="kpi-value">15.00</div>
+      <div class="kpi-sub">150R annual return / 10R max DD</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <section>
+    <h2>1. Expected R (Expectancy) Breakdown</h2>
+    <p>Expectancy measures the average amount of initial risk (<strong>R</strong>) you can expect to make or lose per trade over a large sample size:</p>
+    <div class="formula-box">
+      Expected R = (Win Rate &times; Reward in R) &minus; (Loss Rate &times; Risk in R)
+    </div>
+    <ul>
+      <li><strong>Winning Trades:</strong> 50% &times; 4R = <span class="pill-win">+2.0R</span></li>
+      <li><strong>Losing Trades:</strong> 50% &times; 1R = <span class="pill-loss">&minus;0.5R</span></li>
+      <li><strong>Net Expected R:</strong> 2.0R &minus; 0.5R = <span class="pill-win">+1.5R per trade</span></li>
+    </ul>
+
+    <div class="callout">
+      <strong>Practical Application:</strong> Over <strong>100 trades</strong>, this profile yields an expected net gain of <strong>+150R</strong> (before commissions, fees, and slippage). At a fixed risk of <strong>$500 per trade</strong> (1R = $500), your mathematical expectation is <strong>$750 profit per trade</strong> on average.
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section>
+    <h2>2. Per-Trade Sharpe &amp; Sortino Ratios</h2>
+    <p>Assuming a 0% risk-free rate and binary trade outcomes of <strong>+4R</strong> or <strong>&minus;1R</strong>, the per-trade risk-adjusted return metrics are calculated as follows:</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Formula</th>
+            <th>Value</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="val-bold">Expected Return (&mu;)</td>
+            <td class="math">(0.5 &times; 4) + (0.5 &times; &minus;1)</td>
+            <td class="val-highlight">+1.50R</td>
+            <td>Average gain per trade</td>
+          </tr>
+          <tr>
+            <td class="val-bold">Total Volatility (&sigma;)</td>
+            <td class="math">&radic;[0.5(4 &minus; 1.5)&sup2; + 0.5(&minus;1 &minus; 1.5)&sup2;]</td>
+            <td class="val-bold">2.50R</td>
+            <td>Penalizes large +4R wins as "volatility"</td>
+          </tr>
+          <tr>
+            <td class="val-bold">Downside Deviation (&sigma;<sub>d</sub>)</td>
+            <td class="math">&radic;[0.5(0)&sup2; + 0.5(&minus;1 &minus; 0)&sup2;]</td>
+            <td class="val-bold">0.71R</td>
+            <td>Only counts returns below 0R</td>
+          </tr>
+          <tr>
+            <td class="val-bold">Per-Trade Sharpe</td>
+            <td class="math">1.50 / 2.50</td>
+            <td class="val-bold">0.60</td>
+            <td>Return per unit of total variance</td>
+          </tr>
+          <tr>
+            <td class="val-bold">Per-Trade Sortino</td>
+            <td class="math">1.50 / 0.71</td>
+            <td class="val-highlight">2.12</td>
+            <td>Return per unit of downside risk</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="footnote">Note on Sortino: The 2.12 figure uses a Minimum Acceptable Return (MAR) of 0R (breakeven). Because a 1:4 payoff skews heavily to the upside, the Sortino ratio is <strong>3.5x higher</strong> than the Sharpe ratio—Sharpe penalizes upside variance (+4R vs. +1.5R), whereas Sortino isolates harmful downside variance.</p>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section>
+    <h2>3. Annualized Sharpe &amp; Sortino by Trade Frequency</h2>
+    <p>To convert per-trade ratios into standard annualized institutional metrics, multiply the per-trade ratio by <strong>&radic;N</strong> (where <em>N</em> is the number of independent trades per year):</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Trading Pace</th>
+            <th>Trades / Year (N)</th>
+            <th>Annualized Sharpe</th>
+            <th>Annualized Sortino (MAR = 0)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="val-bold">Swing Trading (~1/week)</td>
+            <td>50</td>
+            <td class="val-bold">4.24</td>
+            <td class="val-highlight">15.00</td>
+          </tr>
+          <tr>
+            <td class="val-bold">Active Swing (~2/week)</td>
+            <td>100</td>
+            <td class="val-bold">6.00</td>
+            <td class="val-highlight">21.21</td>
+          </tr>
+          <tr>
+            <td class="val-bold">Day Trading (~1/day)</td>
+            <td>252</td>
+            <td class="val-bold">9.52</td>
+            <td class="val-highlight">33.67</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="footnote">Note: Real-world annualized ratios will be lower due to compounding position sizes, correlation between concurrent positions, commissions/slippage, and non-binary partial exits.</p>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section>
+    <h2>4. Max Drawdown &amp; Calmar Ratio (Active Swing: 100 Trades/Year, 10-Loss Streak)</h2>
+    <p>The <strong>Calmar Ratio</strong> evaluates return relative to worst-case peak-to-trough drawdown risk:</p>
+    <div class="formula-box">
+      Calmar Ratio = Annualized Return &divide; Maximum Drawdown
+    </div>
+
+    <h3>A. Fixed Dollar Risk (R-Multiple / Non-Compounded Basis)</h3>
+    <p>If you risk the exact same dollar amount on every trade (e.g., $1,000 per trade = 1R):</p>
+    <ul>
+      <li><strong>Expected Annual Return:</strong> 100 trades &times; +1.5R = <span class="pill-win">+150R</span> (e.g., +$150,000)</li>
+      <li><strong>Maximum Drawdown (10 consecutive losses):</strong> 10 losses &times; 1R = <span class="pill-loss">10.0R</span> (e.g., &minus;$10,000)</li>
+      <li><strong>Calmar Ratio:</strong> 150R &divide; 10R = <span class="pill-win">15.00</span> <em>(Institutional benchmark &gt; 3.0 is considered exceptional)</em></li>
+    </ul>
+
+    <h3>B. Compounded Fractional Risk (1% vs. 2% Risk per Trade)</h3>
+    <p>When resizing each trade as a fixed percentage of current account equity, losing streaks shrink your risk per trade slightly—cushioning drawdown—while winning streaks compound exponentially:</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Position Sizing Model</th>
+            <th>Max Drawdown (10 Losses)</th>
+            <th>Non-Compounded Return</th>
+            <th>Compounded CAGR</th>
+            <th>Calmar (Simple)</th>
+            <th>Calmar (Compounded)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="val-bold">Fixed R (1R = 1% initial)</td>
+            <td class="val-danger">10.00% (10.0R)</td>
+            <td class="val-bold">+150.0%</td>
+            <td>&mdash;</td>
+            <td class="val-highlight">15.00</td>
+            <td>&mdash;</td>
+          </tr>
+          <tr>
+            <td class="val-bold">1% Compounded Equity</td>
+            <td class="val-danger">9.56%</td>
+            <td>+150.0%</td>
+            <td class="val-highlight">+330.0%</td>
+            <td class="val-bold">15.69</td>
+            <td class="val-highlight">34.51</td>
+          </tr>
+          <tr>
+            <td class="val-bold">2% Compounded Equity</td>
+            <td class="val-danger">18.29%</td>
+            <td>+300.0%</td>
+            <td class="val-highlight">+1,608.0%</td>
+            <td class="val-bold">16.40</td>
+            <td class="val-highlight">87.90</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul>
+      <li><strong>Compounded Max Drawdown Formula:</strong> <span class="math">1 &minus; (1 &minus; Risk%)<sup>10</sup></span> &rarr; At 1% risk, 10 losses reduce equity by <span class="math">1 &minus; (0.99)<sup>10</sup> = 9.56%</span>.</li>
+      <li><strong>Compounded CAGR Formula:</strong> <span class="math">[&radic;((1 + 4 &times; Risk%)(1 &minus; Risk%))]<sup>100</sup> &minus; 1</span>, accounting for volatility drag across 50 wins and 50 losses.</li>
+    </ul>
+
+    <div class="callout warning">
+      <strong>Statistical Odds of 10 Consecutive Losses:</strong> With a true <strong>50% win rate</strong>, the probability of hitting 10 consecutive losses on any specific 10-trade block is <strong>(0.5)<sup>10</sup> = 0.098%</strong> (~1 in 1,024). Over a <strong>100-trade year</strong>, you have roughly a <strong>4.5% probability</strong> of encountering at least one 10-loss streak—making a 10R drawdown buffer a prudent stress test.
+    </div>
+  </section>
+
+  <!-- SECTION 5: INTERACTIVE CALCULATOR & MONTE CARLO -->
+  <section>
+    <h2>5. Interactive Strategy &amp; Monte Carlo Simulator</h2>
+    <p>Adjust the sliders below to dynamically recalculate metrics and simulate <strong>250 random equity paths</strong> across your selected trade count:</p>
+
+    <div class="calc-panel">
+      <div class="calc-header">
+        <strong>Live Parameter Controls</strong>
+        <div class="btn-group">
+          <button type="button" class="btn-action primary" id="resimBtn">Resimulate Paths</button>
+          <button type="button" class="btn-action" id="resetBtn">Reset Baseline (1:4 R:R, 50% WR)</button>
+        </div>
+      </div>
+
+      <div class="calc-inputs">
+        <div class="input-group">
+          <div class="input-top">
+            <label for="winRate">Win Rate (%)</label>
+            <span class="input-val-badge" id="winRateVal">50%</span>
+          </div>
+          <input type="range" id="winRate" min="10" max="90" step="1" value="50">
+          <div class="input-hint"><span>10%</span><span>50%</span><span>90%</span></div>
+        </div>
+
+        <div class="input-group">
+          <div class="input-top">
+            <label for="rewardR">Reward-to-Risk Ratio (1 : X)</label>
+            <span class="input-val-badge" id="rewardRVal">1 : 4.0</span>
+          </div>
+          <input type="range" id="rewardR" min="0.5" max="10" step="0.5" value="4">
+          <div class="input-hint"><span>1:0.5</span><span>1:5</span><span>1:10</span></div>
+        </div>
+
+        <div class="input-group">
+          <div class="input-top">
+            <label for="tradesYr">Trades per Year (N)</label>
+            <span class="input-val-badge" id="tradesYrVal">100</span>
+          </div>
+          <input type="range" id="tradesYr" min="10" max="500" step="5" value="100">
+          <div class="input-hint"><span>10</span><span>250</span><span>500</span></div>
+        </div>
+
+        <div class="input-group">
+          <div class="input-top">
+            <label for="riskPct">Risk per Trade (% Equity)</label>
+            <span class="input-val-badge" id="riskPctVal">1.0%</span>
+          </div>
+          <input type="range" id="riskPct" min="0.25" max="5" step="0.25" value="1">
+          <div class="input-hint"><span>0.25%</span><span>2.5%</span><span>5.0%</span></div>
+        </div>
+
+        <div class="input-group">
+          <div class="input-top">
+            <label for="lossStreak">Max Losing Streak (Trades)</label>
+            <span class="input-val-badge" id="lossStreakVal">10</span>
+          </div>
+          <input type="range" id="lossStreak" min="3" max="25" step="1" value="10">
+          <div class="input-hint"><span>3</span><span>14</span><span>25</span></div>
+        </div>
+      </div>
+
+      <div class="calc-outputs">
+        <div class="out-card">
+          <div class="out-label">Expected R / Trade</div>
+          <div class="out-value pos" id="outExpR">+1.50R</div>
+          <div class="out-sub" id="outAnnualR">Annual Net: +150.0R</div>
+        </div>
+
+        <div class="out-card">
+          <div class="out-label">Sharpe (Per-Trade / Ann.)</div>
+          <div class="out-value acc" id="outSharpe">0.60 / 6.00</div>
+          <div class="out-sub" id="outSigma">Volatility (&sigma;): 2.50R</div>
+        </div>
+
+        <div class="out-card">
+          <div class="out-label">Sortino (Per-Trade / Ann.)</div>
+          <div class="out-value pos" id="outSortino">2.12 / 21.21</div>
+          <div class="out-sub" id="outDownSigma">Downside (&sigma;<sub>d</sub>): 0.71R</div>
+        </div>
+
+        <div class="out-card">
+          <div class="out-label">Max Drawdown (Fixed / Comp.)</div>
+          <div class="out-value neg" id="outMaxDD">10.0R / 9.56%</div>
+          <div class="out-sub" id="outStreakOdds">Annual streak odds: ~4.5%</div>
+        </div>
+
+        <div class="out-card">
+          <div class="out-label">Calmar Ratio (Fixed R)</div>
+          <div class="out-value pos" id="outCalmarR">15.00</div>
+          <div class="out-sub">Annual R &divide; Streak R</div>
+        </div>
+
+        <div class="out-card">
+          <div class="out-label">Compounded CAGR &amp; Calmar</div>
+          <div class="out-value pos" id="outCompCalmar">+330.0% / 34.51</div>
+          <div class="out-sub">Geometric growth &divide; Comp. DD</div>
+        </div>
+      </div>
+
+      <!-- MONTE CARLO EQUITY CURVE CHART -->
+      <div class="mc-box">
+        <div class="mc-topbar">
+          <div class="mc-title" id="mcChartTitle">Monte Carlo Equity Curve Simulation (250 Runs &times; 100 Trades)</div>
+          <div class="mc-controls">
+            <div class="mode-toggle" role="group" aria-label="Equity Scale Mode">
+              <button type="button" class="mode-btn active" id="modeRBtn">Cumulative R (Fixed Risk)</button>
+              <button type="button" class="mode-btn" id="modeEqBtn">Compounded Equity ($10k Start)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mc-legend">
+          <span class="legend-item"><span class="swatch" style="background:#059669;"></span> 90th Percentile (Best Decile)</span>
+          <span class="legend-item"><span class="swatch" style="background:#2563eb;"></span> 50th Percentile (Median Run)</span>
+          <span class="legend-item"><span class="swatch" style="background:#dc2626;"></span> 10th Percentile (Worst Decile)</span>
+          <span class="legend-item"><span class="swatch dashed"></span> Theoretical Expectancy</span>
+          <span class="legend-item"><span class="swatch" style="background:rgba(148,163,184,0.45);"></span> Sample Paths (25 Shown)</span>
+        </div>
+
+        <div class="canvas-container">
+          <canvas id="mcCanvas"></canvas>
+        </div>
+
+        <div class="mc-stats">
+          <div class="mc-stat-item">
+            <div class="mc-stat-label">Simulated Median End</div>
+            <div class="mc-stat-val" id="mcMedianEnd">+150.0R</div>
+          </div>
+          <div class="mc-stat-item">
+            <div class="mc-stat-label">90th / 10th Percentile Range</div>
+            <div class="mc-stat-val" id="mcRangeEnd">+182.0R / +118.0R</div>
+          </div>
+          <div class="mc-stat-item">
+            <div class="mc-stat-label">Median Sim Max Drawdown</div>
+            <div class="mc-stat-val" id="mcMedDD">6.0R</div>
+          </div>
+          <div class="mc-stat-item">
+            <div class="mc-stat-label">Worst Sim Max Drawdown</div>
+            <div class="mc-stat-val" id="mcWorstDD">11.0R</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Standalone Quantitative Trading Report &amp; Monte Carlo Simulator &bull; 0% Risk-Free Rate &bull; MAR = 0R
+  </footer>
+</div>
+
+<script>
+  const elWinRate = document.getElementById('winRate');
+  const elRewardR = document.getElementById('rewardR');
+  const elTradesYr = document.getElementById('tradesYr');
+  const elRiskPct = document.getElementById('riskPct');
+  const elLossStreak = document.getElementById('lossStreak');
+  const resetBtn = document.getElementById('resetBtn');
+  const resimBtn = document.getElementById('resimBtn');
+  const modeRBtn = document.getElementById('modeRBtn');
+  const modeEqBtn = document.getElementById('modeEqBtn');
+  const canvas = document.getElementById('mcCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let chartMode = 'R'; // 'R' or 'EQ'
+  let simData = null;
+
+  function calcStreakProbability(n, k, lossProb) {
+    if (k > n) return 0;
+    if (lossProb <= 0) return 0;
+    if (lossProb >= 1) return 1;
+    let dp = new Array(k).fill(0);
+    dp[0] = 1.0;
+    const winProb = 1.0 - lossProb;
+    for (let step = 0; step < n; step++) {
+      let nextDp = new Array(k).fill(0);
+      for (let j = 0; j < k; j++) {
+        if (dp[j] === 0) continue;
+        nextDp[0] += dp[j] * winProb;
+        if (j + 1 < k) {
+          nextDp[j + 1] += dp[j] * lossProb;
+        }
+      }
+      dp = nextDp;
+    }
+    const probNoStreak = dp.reduce((acc, v) => acc + v, 0);
+    return Math.max(0, Math.min(1, 1 - probNoStreak));
+  }
+
+  function runMonteCarlo(wr, rr, n, f) {
+    const numSims = 250;
+    const pathsR = [];
+    const pathsEq = [];
+    const maxDrawdownsR = [];
+    const maxDrawdownsEq = [];
+    const startCapital = 10000;
+
+    for (let s = 0; s < numSims; s++) {
+      const pR = new Float64Array(n + 1);
+      const pEq = new Float64Array(n + 1);
+      pR[0] = 0;
+      pEq[0] = startCapital;
+
+      let peakR = 0;
+      let maxDdR = 0;
+      let peakEq = startCapital;
+      let maxDdEq = 0;
+
+      for (let t = 1; t <= n; t++) {
+        const isWin = Math.random() < wr;
+        if (isWin) {
+          pR[t] = pR[t - 1] + rr;
+          pEq[t] = pEq[t - 1] * (1 + rr * f);
+        } else {
+          pR[t] = pR[t - 1] - 1;
+          pEq[t] = Math.max(0, pEq[t - 1] * (1 - f));
+        }
+
+        if (pR[t] > peakR) peakR = pR[t];
+        const ddR = peakR - pR[t];
+        if (ddR > maxDdR) maxDdR = ddR;
+
+        if (pEq[t] > peakEq) peakEq = pEq[t];
+        const ddEq = peakEq > 0 ? (peakEq - pEq[t]) / peakEq : 0;
+        if (ddEq > maxDdEq) maxDdEq = ddEq;
+      }
+
+      pathsR.push(pR);
+      pathsEq.push(pEq);
+      maxDrawdownsR.push(maxDdR);
+      maxDrawdownsEq.push(maxDdEq);
+    }
+
+    function getPercentiles(paths, nSteps) {
+      const p10 = new Float64Array(nSteps + 1);
+      const p50 = new Float64Array(nSteps + 1);
+      const p90 = new Float64Array(nSteps + 1);
+      const col = new Float64Array(paths.length);
+
+      for (let t = 0; t <= nSteps; t++) {
+        for (let s = 0; s < paths.length; s++) {
+          col[s] = paths[s][t];
+        }
+        col.sort();
+        p10[t] = col[Math.floor(paths.length * 0.10)];
+        p50[t] = col[Math.floor(paths.length * 0.50)];
+        p90[t] = col[Math.floor(paths.length * 0.90)];
+      }
+      return { p10, p50, p90 };
+    }
+
+    maxDrawdownsR.sort((a, b) => a - b);
+    maxDrawdownsEq.sort((a, b) => a - b);
+
+    simData = {
+      n,
+      wr,
+      rr,
+      f,
+      startCapital,
+      pathsR,
+      pathsEq,
+      percR: getPercentiles(pathsR, n),
+      percEq: getPercentiles(pathsEq, n),
+      medDdR: maxDrawdownsR[Math.floor(numSims * 0.50)],
+      worstDdR: maxDrawdownsR[numSims - 1],
+      medDdEq: maxDrawdownsEq[Math.floor(numSims * 0.50)],
+      worstDdEq: maxDrawdownsEq[numSims - 1]
+    };
+  }
+
+  function formatCurrency(val) {
+    if (val >= 1e9) return '$' + (val / 1e9).toFixed(2) + 'B';
+    if (val >= 1e6) return '$' + (val / 1e6).toFixed(2) + 'M';
+    if (val >= 1e3) return '$' + (val / 1e3).toFixed(1) + 'k';
+    return '$' + val.toFixed(0);
+  }
+
+  function drawMonteCarloChart() {
+    if (!simData) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const w = rect.width;
+    const h = rect.height;
+    const pad = { top: 18, right: 20, bottom: 34, left: 62 };
+    const plotW = w - pad.left - pad.right;
+    const plotH = h - pad.top - pad.bottom;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const isR = chartMode === 'R';
+    const paths = isR ? simData.pathsR : simData.pathsEq;
+    const perc = isR ? simData.percR : simData.percEq;
+    const n = simData.n;
+
+    // Theoretical line
+    const theo = new Float64Array(n + 1);
+    const expR = (simData.wr * simData.rr) - ((1 - simData.wr) * 1);
+    const geomFactor = Math.pow(1 + simData.rr * simData.f, simData.wr) *
+                       Math.pow(Math.max(0.0001, 1 - simData.f), 1 - simData.wr);
+    for (let t = 0; t <= n; t++) {
+      theo[t] = isR ? expR * t : simData.startCapital * Math.pow(geomFactor, t);
+    }
+
+    // Determine Y bounds across sample paths (first 25), percentiles, and theoretical
+    let minY = Infinity;
+    let maxY = -Infinity;
+    const sampleCount = Math.min(25, paths.length);
+    for (let s = 0; s < sampleCount; s++) {
+      for (let t = 0; t <= n; t++) {
+        const v = paths[s][t];
+        if (v < minY) minY = v;
+        if (v > maxY) maxY = v;
+      }
+    }
+    for (let t = 0; t <= n; t++) {
+      minY = Math.min(minY, perc.p10[t], perc.p90[t], theo[t]);
+      maxY = Math.max(maxY, perc.p10[t], perc.p90[t], theo[t]);
+    }
+
+    if (minY === maxY) {
+      minY -= 1;
+      maxY += 1;
+    }
+    const yMargin = (maxY - minY) * 0.08;
+    minY -= yMargin;
+    maxY += yMargin;
+
+    const xToPx = (t) => pad.left + (t / n) * plotW;
+    const yToPx = (y) => pad.top + plotH - ((y - minY) / (maxY - minY)) * plotH;
+
+    // Grid lines (Y)
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    const yTicks = 5;
+    for (let i = 0; i <= yTicks; i++) {
+      const val = minY + (i / yTicks) * (maxY - minY);
+      const yPos = yToPx(val);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, yPos);
+      ctx.lineTo(w - pad.right, yPos);
+      ctx.stroke();
+
+      const label = isR ? (val >= 0 ? '+' : '') + val.toFixed(0) + 'R' : formatCurrency(val);
+      ctx.fillText(label, pad.left - 8, yPos);
+    }
+
+    // Zero / Starting Capital baseline
+    const baseVal = isR ? 0 : simData.startCapital;
+    if (baseVal >= minY && baseVal <= maxY) {
+      const baseY = yToPx(baseVal);
+      ctx.save();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, baseY);
+      ctx.lineTo(w - pad.right, baseY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // X-axis ticks
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const xTicks = 5;
+    for (let i = 0; i <= xTicks; i++) {
+      const tVal = Math.round((i / xTicks) * n);
+      const xPos = xToPx(tVal);
+      ctx.fillText('T' + tVal, xPos, pad.top + plotH + 8);
+    }
+
+    // Shaded band between 10th and 90th percentiles
+    ctx.save();
+    ctx.fillStyle = 'rgba(37, 99, 235, 0.08)';
+    ctx.beginPath();
+    for (let t = 0; t <= n; t++) {
+      const x = xToPx(t);
+      const y = yToPx(perc.p90[t]);
+      if (t === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    for (let t = n; t >= 0; t--) {
+      ctx.lineTo(xToPx(t), yToPx(perc.p10[t]));
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Draw 25 sample individual paths
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+    ctx.lineWidth = 1;
+    for (let s = 0; s < sampleCount; s++) {
+      ctx.beginPath();
+      for (let t = 0; t <= n; t++) {
+        const x = xToPx(t);
+        const y = yToPx(paths[s][t]);
+        if (t === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    function drawLine(arr, color, width, dashed = false) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      if (dashed) ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let t = 0; t <= n; t++) {
+        const x = xToPx(t);
+        const y = yToPx(arr[t]);
+        if (t === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 10th, 90th, 50th percentiles and Theoretical
+    drawLine(perc.p10, '#dc2626', 2);
+    drawLine(perc.p90, '#059669', 2);
+    drawLine(perc.p50, '#2563eb', 2.6);
+    drawLine(theo, '#0f172a', 1.6, true);
+
+    // Update summary stats under chart
+    document.getElementById('mcChartTitle').textContent =
+      `Monte Carlo Equity Curve Simulation (250 Runs × ${n} Trades)`;
+
+    if (isR) {
+      const med = perc.p50[n];
+      const p90 = perc.p90[n];
+      const p10 = perc.p10[n];
+      document.getElementById('mcMedianEnd').textContent =
+        (med >= 0 ? '+' : '') + med.toFixed(1) + 'R';
+      document.getElementById('mcRangeEnd').textContent =
+        `${p90 >= 0 ? '+' : ''}${p90.toFixed(1)}R / ${p10 >= 0 ? '+' : ''}${p10.toFixed(1)}R`;
+      document.getElementById('mcMedDD').textContent = simData.medDdR.toFixed(1) + 'R';
+      document.getElementById('mcWorstDD').textContent = simData.worstDdR.toFixed(1) + 'R';
+    } else {
+      const med = perc.p50[n];
+      const p90 = perc.p90[n];
+      const p10 = perc.p10[n];
+      document.getElementById('mcMedianEnd').textContent = formatCurrency(med);
+      document.getElementById('mcRangeEnd').textContent =
+        `${formatCurrency(p90)} / ${formatCurrency(p10)}`;
+      document.getElementById('mcMedDD').textContent = (simData.medDdEq * 100).toFixed(1) + '%';
+      document.getElementById('mcWorstDD').textContent = (simData.worstDdEq * 100).toFixed(1) + '%';
+    }
+  }
+
+  function updateCalculator(resim = true) {
+    const wr = parseFloat(elWinRate.value) / 100;
+    const lr = 1 - wr;
+    const rr = parseFloat(elRewardR.value);
+    const n = parseInt(elTradesYr.value, 10);
+    const f = parseFloat(elRiskPct.value) / 100;
+    const k = parseInt(elLossStreak.value, 10);
+
+    document.getElementById('winRateVal').textContent = Math.round(wr * 100) + '%';
+    document.getElementById('rewardRVal').textContent = '1 : ' + rr.toFixed(1);
+    document.getElementById('tradesYrVal').textContent = n;
+    document.getElementById('riskPctVal').textContent = (f * 100).toFixed(2).replace(/\.00$/, '.0') + '%';
+    document.getElementById('lossStreakVal').textContent = k;
+
+    const expR = (wr * rr) - (lr * 1);
+    const annualR = expR * n;
+
+    const variance = wr * Math.pow(rr - expR, 2) + lr * Math.pow(-1 - expR, 2);
+    const sigma = Math.sqrt(variance);
+    const downsideVar = lr * Math.pow(-1, 2);
+    const sigmaD = Math.sqrt(downsideVar);
+
+    const sharpeTrade = sigma > 0 ? expR / sigma : 0;
+    const sharpeAnn = sharpeTrade * Math.sqrt(n);
+
+    const sortinoTrade = sigmaD > 0 ? expR / sigmaD : 0;
+    const sortinoAnn = sortinoTrade * Math.sqrt(n);
+
+    const maxDdR = k * 1;
+    const calmarR = maxDdR > 0 ? annualR / maxDdR : 0;
+
+    const compDd = 1 - Math.pow(1 - f, k);
+    const winFactor = 1 + (rr * f);
+    const lossFactor = Math.max(0.0001, 1 - f);
+    const geomPerTrade = Math.pow(winFactor, wr) * Math.pow(lossFactor, lr);
+    const cagr = Math.pow(geomPerTrade, n) - 1;
+    const compCalmar = compDd > 0 ? cagr / compDd : 0;
+
+    const streakProb = calcStreakProbability(n, k, lr) * 100;
+
+    const expEl = document.getElementById('outExpR');
+    expEl.textContent = (expR >= 0 ? '+' : '') + expR.toFixed(2) + 'R';
+    expEl.className = 'out-value ' + (expR >= 0 ? 'pos' : 'neg');
+
+    document.getElementById('outAnnualR').textContent =
+      'Annual Net: ' + (annualR >= 0 ? '+' : '') + annualR.toFixed(1) + 'R';
+
+    document.getElementById('outSharpe').textContent =
+      sharpeTrade.toFixed(2) + ' / ' + sharpeAnn.toFixed(2);
+    document.getElementById('outSigma').textContent =
+      'Volatility (σ): ' + sigma.toFixed(2) + 'R';
+
+    document.getElementById('outSortino').textContent =
+      sortinoTrade.toFixed(2) + ' / ' + sortinoAnn.toFixed(2);
+    document.getElementById('outDownSigma').textContent =
+      'Downside (σd): ' + sigmaD.toFixed(2) + 'R';
+
+    document.getElementById('outMaxDD').textContent =
+      maxDdR.toFixed(1) + 'R / ' + (compDd * 100).toFixed(2) + '%';
+    document.getElementById('outStreakOdds').textContent =
+      'Annual streak odds: ~' + (streakProb < 0.1 && streakProb > 0 ? '<0.1' : streakProb.toFixed(1)) + '%';
+
+    const calmarREl = document.getElementById('outCalmarR');
+    calmarREl.textContent = calmarR.toFixed(2);
+    calmarREl.className = 'out-value ' + (calmarR >= 0 ? 'pos' : 'neg');
+
+    const compCalmarEl = document.getElementById('outCompCalmar');
+    const cagrStr = (cagr >= 0 ? '+' : '') + (cagr * 100).toFixed(1) + '%';
+    compCalmarEl.textContent = cagrStr + ' / ' + compCalmar.toFixed(2);
+    compCalmarEl.className = 'out-value ' + (cagr >= 0 ? 'pos' : 'neg');
+
+    if (resim) {
+      runMonteCarlo(wr, rr, n, f);
+    }
+    drawMonteCarloChart();
+  }
+
+  [elWinRate, elRewardR, elTradesYr, elRiskPct, elLossStreak].forEach(el => {
+    el.addEventListener('input', () => updateCalculator(true));
+  });
+
+  resimBtn.addEventListener('click', () => updateCalculator(true));
+
+  resetBtn.addEventListener('click', () => {
+    elWinRate.value = 50;
+    elRewardR.value = 4;
+    elTradesYr.value = 100;
+    elRiskPct.value = 1;
+    elLossStreak.value = 10;
+    updateCalculator(true);
+  });
+
+  modeRBtn.addEventListener('click', () => {
+    chartMode = 'R';
+    modeRBtn.classList.add('active');
+    modeEqBtn.classList.remove('active');
+    drawMonteCarloChart();
+  });
+
+  modeEqBtn.addEventListener('click', () => {
+    chartMode = 'EQ';
+    modeEqBtn.classList.add('active');
+    modeRBtn.classList.remove('active');
+    drawMonteCarloChart();
+  });
+
+  window.addEventListener('resize', drawMonteCarloChart);
+
+  updateCalculator(true);
+</script>
+
+</body>
+</html>
