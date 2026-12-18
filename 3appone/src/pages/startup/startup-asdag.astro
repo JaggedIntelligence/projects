@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Startup Is a DAG of Ideas — Optimal Topological Sort</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --border: #e2e8f0;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #991b1b;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    /* Source Prompt Card */
+    .source-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 2.25rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.9rem;
+    }
+
+    .source-image-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .source-image-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .source-caption {
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* Main Article */
+    article {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    header.essay-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.75rem;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      line-height: 1.25;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      margin-bottom: 0.9rem;
+    }
+
+    .lead {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .callout {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 1rem 1.25rem;
+      margin: 1.5rem 0 2rem;
+      color: var(--text-primary);
+      font-size: 0.98rem;
+    }
+
+    section {
+      margin-bottom: 2.25rem;
+    }
+
+    section:last-child {
+      margin-bottom: 0;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Graph Breakdown Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    .concept-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+    }
+
+    .concept-card h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.35rem;
+    }
+
+    .concept-card p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    /* Topological Sort Examples */
+    .sequence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .sequence-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      background: #ffffff;
+    }
+
+    .sequence-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.6rem;
+      color: var(--text-primary);
+    }
+
+    .dag-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .node-pill {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.28rem 0.6rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .node-pill.start {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .arrow {
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .sequence-note {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* Failure Modes */
+    .pitfall-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .pitfall-list li {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.15rem;
+      font-size: 0.94rem;
+      color: var(--text-primary);
+    }
+
+    .pitfall-list strong {
+      color: var(--danger-text);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 640px) {
+      article {
+        padding: 1.5rem;
+      }
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- Source Prompt Section -->
+    <figure class="source-card">
+      <div class="source-badge">Source of the Prompt</div>
+      <div class="source-image-wrap">
+        <img src="startup-asdag.png" alt="Post by Craig Weiss (@craigweiss): most startup founders mistakenly assume a startup is a single idea. in reality it’s a DAG of ideas, and your job is to figure out the optimal topological sort" />
+      </div>
+      <figcaption class="source-caption">
+        <span><strong>Original Post:</strong> Craig Weiss (@craigweiss) on X</span>
+        <span>December 18, 2026</span>
+      </figcaption>
+    </figure>
+
+    <!-- Main Analysis -->
+    <article>
+      <header class="essay-header">
+        <h1>A Startup Is a DAG of Ideas, Not a Single Bet</h1>
+        <p class="lead">Treating company building as a Directed Acyclic Graph (DAG) reframes entrepreneurship from a single lottery ticket into a disciplined sequencing problem.</p>
+      </header>
+
+      <div class="callout">
+        <strong>Core Insight:</strong> Most founders fail not because their end-state node is bad, but because they try to execute a downstream node before unlocking its upstream dependencies.
+      </div>
+
+      <section>
+        <h2>1. How the Startup DAG Breaks Down</h2>
+        <div class="grid-2">
+          <div class="concept-card">
+            <h3>Nodes (Sub-ideas &amp; Hypotheses)</h3>
+            <p>Each node represents a discrete product wedge, customer segment, distribution channel, or core technical capability.</p>
+          </div>
+          <div class="concept-card">
+            <h3>Directed Edges (Dependencies)</h3>
+            <p>An arrow from Node A to Node B means Node A unlocks the data, capital, trust, or distribution needed to make Node B viable.</p>
+          </div>
+          <div class="concept-card">
+            <h3>Acyclic Nature (Forward Momentum)</h3>
+            <p>You cannot afford infinite loops—building unused features to raise money to build more features. Every step must move forward without circular dependencies.</p>
+          </div>
+          <div class="concept-card">
+            <h3>Topological Sort (Execution Order)</h3>
+            <p>When multiple nodes have zero unmet dependencies, your job is finding the <em>optimal</em> linear path that minimizes burn and maximizes learning velocity.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>2. Classic Examples of Optimal Topological Sorts</h2>
+        <div class="sequence-list">
+          <div class="sequence-item">
+            <div class="sequence-title">Tesla</div>
+            <div class="dag-flow">
+              <span class="node-pill start">1. Roadster (High-Margin Luxury Wedge)</span>
+              <span class="arrow">&rarr;</span>
+              <span class="node-pill">2. Model S / X (Scale &amp; Brand)</span>
+              <span class="arrow">&rarr;</span>
+              <span class="node-pill">3. Model 3 / Y (Mass Market)</span>
+              <span class="arrow">&rarr;</span>
+              <span class="node-pill">4. Energy &amp; Autonomy</span>
+            </div>
+            <p class="sequence-note">Starting directly at the mass-market node would have bankrupted the company before manufacturing scale existed.</p>
+          </div>
+
+          <div class="sequence-item">
+            <div class="sequence-title">Amazon</div>
+            <div class="dag-flow">
+              <span class="node-pill start">1. Books (Standardized, Infinite Catalog)</span>
+              <span class="arrow">&rarr;</span>
+              <span class="node-pill">2. Music &amp; Video</span>
+              <span class="arrow">&rarr;</span>
+              <span class="node-pill">3. The Everything Store</span>
+              <span class="arrow">&rarr;</span>
+              <span class="node-pill">4. AWS (Monetized Internal Infra)</span>
+            </div>
+            <p class="sequence-note">Each category solved fulfillment and customer trust at progressively higher operational complexity.</p>
+          </div>
+
+          <div class="sequence-item">
+            <div class="sequence-title">AI &amp; Developer Platforms</div>
+            <div class="dag-flow">
+              <span class="node-pill start">1. Research &amp; Open Source</span>
+              <span class="arrow">&rarr;</span>
+              <span class="node-pill">2. Developer APIs</span>
+              <span class="arrow">&rarr;</span>
+              <span class="node-pill">3. Consumer Apps &amp; Enterprise Workflows</span>
+            </div>
+            <p class="sequence-note">Developer mindshare and API usage data create the foundation required for durable enterprise adoption.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. Where Founders Break the Sort</h2>
+        <ul class="pitfall-list">
+          <li><strong>Jumping to the Terminal Node:</strong> Building the full, complex platform on day one instead of the narrowest wedge that earns the right to exist.</li>
+          <li><strong>Misidentifying Edges:</strong> Assuming a dependency exists when it doesn't (waiting for VC funding before talking to customers) or ignoring a real dependency (selling enterprise workflows before building reliable data integrations).</li>
+          <li><strong>Treating the Graph as Static:</strong> Market feedback continuously deletes dead-end nodes and reveals shortcut edges you couldn't see from the root node.</li>
+        </ul>
+      </section>
+    </article>
+
+    <footer>
+      Generated from the Startup DAG framework prompt &bull; Standalone HTML &amp; CSS
+    </footer>
+  </main>
+</body>
+</html>
