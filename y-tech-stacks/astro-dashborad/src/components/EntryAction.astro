@@ -1,0 +1,15 @@
+---
+import type { Entry } from '../data/catalog';
+import EntryLabel from './EntryLabel.astro';
+import Icon from './Icon.astro';
+interface Props { entry: Entry }
+const { entry } = Astro.props;
+---
+{entry.href ? (
+  <a class="entry-action" href={entry.href}><EntryLabel entry={entry} /><Icon name="arrow" size={17} /></a>
+) : (
+  <details class="entry-details">
+    <summary class="entry-action"><EntryLabel entry={entry} /><Icon name="down" size={17} /></summary>
+    <div class="entry-preview"><p>{entry.detail}</p></div>
+  </details>
+)}

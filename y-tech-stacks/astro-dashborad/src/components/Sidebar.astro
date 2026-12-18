@@ -1,0 +1,39 @@
+---
+import { navigation } from '../data/navigation';
+import Brand from './Brand.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  mobile?: boolean;
+}
+const { mobile = false } = Astro.props;
+const current = Astro.url.pathname;
+---
+<div class="sidebar-inner">
+  <div class="sidebar-brand">
+    <Brand />
+    {mobile && <form method="dialog"><button class="icon-button" aria-label="Close menu"><Icon name="close" size={19} /></button></form>}
+  </div>
+  <nav class="sidebar-nav" aria-label="Main navigation">
+    {navigation.map((group) => (
+      <div class="nav-group">
+        {group.label && <p class="nav-heading">{group.label}</p>}
+        {group.items.map((item) => {
+          const exact = current === item.href;
+          const active = exact || (item.href !== '/' && current.startsWith(item.href));
+          return (
+            <a href={item.href} class:list={['nav-link', { active }]} aria-current={exact ? 'page' : active ? 'location' : undefined}
+              aria-label={group.label ? `${item.label} · ${group.label}` : item.label} title={item.label}>
+              <Icon name={item.icon} size={18} />
+              <span>{item.label}</span>
+            </a>
+          );
+        })}
+      </div>
+    ))}
+  </nav>
+  <div class="sidebar-footer">
+    <span class="guest-icon"><Icon name="person" size={18} /></span>
+    <div class="guest-label"><strong>Guest workspace</strong><small>Progress saved on this device</small></div>
+  </div>
+</div>

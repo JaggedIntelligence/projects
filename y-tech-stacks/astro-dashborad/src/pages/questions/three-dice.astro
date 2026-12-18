@@ -1,0 +1,39 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import Difficulty from '../../components/Difficulty.astro';
+import Icon from '../../components/Icon.astro';
+---
+<AppLayout title="Three dice, one target" group="Library">
+  <Breadcrumb href="/questions/" label="Interview questions" />
+  <header class="page-intro">
+    <h1>Three dice, one target</h1>
+    <div class="intro-meta"><span class="topic-tag">Probability</span><Difficulty level="Intermediate" /></div>
+  </header>
+  <div class="detail-layout">
+    <section class="surface detail-card prose" aria-labelledby="problem-title">
+      <h2 id="problem-title">Problem</h2>
+      <p>You roll three fair, independent six-sided dice. What is the probability that their total equals 10?</p>
+      <details class="answer-disclosure">
+        <summary>Show a hint <Icon name="down" size={17} /></summary>
+        <div><p>Fix the result of the first die. How many ordered pairs from the other two dice give the remaining total?</p></div>
+      </details>
+      <details class="answer-disclosure">
+        <summary>Show worked solution <Icon name="down" size={17} /></summary>
+        <div>
+          <p>There are 6³ = 216 equally likely ordered outcomes. For each value of the first die, count the ordered pairs that reach the required total.</p>
+          <table class="solution-table">
+            <thead><tr><th scope="col">First die</th><th scope="col">Remaining total</th><th scope="col">Pairs</th></tr></thead>
+            <tbody>{[[1, 9, 4], [2, 8, 5], [3, 7, 6], [4, 6, 5], [5, 5, 4], [6, 4, 3]].map(([die, total, pairs]) => <tr><td>{die}</td><td>{total}</td><td>{pairs}</td></tr>)}</tbody>
+          </table>
+          <p>The counts add to 27. The probability is <strong>27/216 = 1/8</strong>, or 12.5%.</p>
+        </div>
+      </details>
+    </section>
+    <aside class="surface rail-card">
+      <h2>More probability practice</h2>
+      <p>Try a conditional probability problem about independent order fills.</p>
+      <a class="text-link" href="/questions/#two-traders">Try the next question <Icon name="arrow" size={16} /></a>
+    </aside>
+  </div>
+</AppLayout>

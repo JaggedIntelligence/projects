@@ -1,0 +1,195 @@
+---
+import Icon from '../components/Icon.astro';
+import Sidebar from '../components/Sidebar.astro';
+import { catalogues, detailLinks } from '../data/catalog';
+import { navigation } from '../data/navigation';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  group?: string;
+  description?: string;
+}
+const { title, group, description = 'Practice for quantitative and trading interviews.' } = Astro.props;
+const catalogueLinks = navigation.flatMap(({ label, items }) =>
+  items.map((item) => ({
+    href: item.href,
+    title: item.label,
+    description: label || 'Overview',
+  })),
+);
+const entryLinks = catalogues.flatMap((catalogue) =>
+  catalogue.entries.filter((entry) => !entry.href).map((entry) => ({
+    href: `/${catalogue.path}/#${entry.id}`,
+    title: entry.title,
+    description: `${entry.category} · ${catalogue.title}`,
+  })),
+);
+const searchLinks = [...catalogueLinks, ...detailLinks, ...entryLinks];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title} · QuantDesk</title>
+    <script is:inline>
+      const root = document.documentElement;
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.dataset.theme = prefersDark ? 'dark' : 'light';
+      try {
+        const preference = localStorage.getItem('quantdesk-theme');
+        if (preference === 'dark' || preference === 'light') root.dataset.theme = preference;
+        if (localStorage.getItem('quantdesk-sidebar') === 'collapsed') root.dataset.sidebar = 'collapsed';
+      } catch {
+        // Use the system theme and expanded sidebar if storage is unavailable.
+      }
+    </script>
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Skip to content</a>
+    <div class="app-shell">
+      <aside class="desktop-sidebar" id="desktop-sidebar"><Sidebar /></aside>
+      <div class="workspace">
+        <header class="topbar">
+          <div class="topbar-path">
+            <button class="icon-button desktop-toggle" type="button" aria-label="Toggle sidebar" aria-controls="desktop-sidebar" aria-expanded="true" data-sidebar-toggle>
+              <Icon name="panel" size={19} />
+            </button>
+            <button class="icon-button mobile-toggle" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="mobile-menu" data-open-menu>
+              <Icon name="menu" size={21} />
+            </button>
+            {group && <><span class="breadcrumb-group">{group}</span><Icon name="chevron" size={13} class="breadcrumb-chevron" /></>}
+            <span class="breadcrumb-title">{title}</span>
+          </div>
+          <div class="topbar-actions">
+            <button type="button" class="search-trigger" data-open-search aria-haspopup="dialog" aria-controls="site-search" aria-label="Search workspace" aria-keyshortcuts="Control+K Meta+K">
+              <Icon name="search" size={17} />
+              <span>Search workspace</span>
+              <kbd aria-hidden="true">⌘ K</kbd>
+            </button>
+            <button type="button" class="icon-button theme-toggle" aria-label="Dark mode" aria-pressed="false" data-theme-toggle>
+              <Icon name="moon" size={19} class="theme-moon" />
+              <Icon name="sun" size={19} class="theme-sun" />
+            </button>
+          </div>
+        </header>
+        <main id="main" class="main-content" tabindex="-1">
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <dialog id="mobile-menu" class="mobile-menu" aria-label="Main menu" data-mobile-menu>
+      <Sidebar mobile />
+    </dialog>
+
+    <dialog id="site-search" class="search-dialog" aria-labelledby="search-title" data-search-dialog>
+      <div class="search-dialog-header">
+        <label class="sr-only" id="search-title" for="search-query">Search workspace</label>
+        <Icon name="search" size={21} />
+        <input id="search-query" type="search" placeholder="Search firm, topic, or tool…" autocomplete="off" autofocus data-search-query />
+        <form method="dialog"><button class="icon-button" aria-label="Close search"><Icon name="close" size={19} /></button></form>
+      </div>
+      <div class="search-dialog-content">
+        <p class="sr-only" aria-live="polite" data-search-count></p>
+        <ul class="search-results">
+          {searchLinks.map((result, index) => (
+            <li data-search-result data-search-text={`${result.title} ${result.description}`.toLowerCase()} hidden={index >= 8}>
+              <a href={result.href}><span><strong>{result.title}</strong><small>{result.description}</small></span><Icon name="arrow" size={16} /></a>
+            </li>
+          ))}
+        </ul>
+        <p class="empty-state" hidden data-no-search-results>No matching pages or topics.</p>
+      </div>
+    </dialog>
+  </body>
+</html>
+
+<script>
+  const root = document.documentElement;
+  const sidebarToggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
+  const themeToggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const menu = document.querySelector<HTMLDialogElement>('[data-mobile-menu]');
+  const search = document.querySelector<HTMLDialogElement>('[data-search-dialog]');
+  const query = search?.querySelector<HTMLInputElement>('[data-search-query]');
+  const results = Array.from(search?.querySelectorAll<HTMLElement>('[data-search-result]') ?? []);
+  const noResults = search?.querySelector<HTMLElement>('[data-no-search-results]');
+  const searchCount = search?.querySelector<HTMLElement>('[data-search-count]');
+
+  function remember(key: string, value: string) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // The setting still applies for the current page.
+    }
+  }
+
+  sidebarToggle?.setAttribute('aria-expanded', String(root.dataset.sidebar !== 'collapsed'));
+  sidebarToggle?.addEventListener('click', () => {
+    const collapse = root.dataset.sidebar !== 'collapsed';
+    root.dataset.sidebar = collapse ? 'collapsed' : 'expanded';
+    sidebarToggle.setAttribute('aria-expanded', String(!collapse));
+    remember('quantdesk-sidebar', root.dataset.sidebar);
+  });
+
+  themeToggle?.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+  themeToggle?.addEventListener('click', () => {
+    const dark = root.dataset.theme !== 'dark';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    themeToggle.setAttribute('aria-pressed', String(dark));
+    remember('quantdesk-theme', root.dataset.theme);
+  });
+
+  document.querySelector('[data-open-menu]')?.addEventListener('click', () => menu?.showModal());
+  matchMedia('(min-width: 761px)').addEventListener('change', (event) => {
+    if (event.matches && menu?.open) menu.close();
+  });
+
+  for (const dialog of [menu, search]) {
+    dialog?.addEventListener('click', (event) => {
+      if (event.target === dialog || (event.target instanceof Element && event.target.closest('a[href]'))) {
+        dialog.close();
+      }
+    });
+  }
+
+  function filterResults() {
+    const terms = (query?.value.trim().toLowerCase() ?? '').split(/\s+/).filter(Boolean);
+    let matched = 0;
+
+    for (const result of results) {
+      const matches = terms.every((term) => result.dataset.searchText?.includes(term));
+      if (matches) matched++;
+      result.hidden = !matches || (!terms.length && matched > 8);
+    }
+
+    if (noResults) noResults.hidden = matched > 0;
+    if (searchCount) searchCount.textContent = terms.length ? `${matched} matching results` : '';
+  }
+
+  function openSearch() {
+    if (menu?.open || !search || search.open) return;
+    search.showModal();
+    query?.focus();
+  }
+
+  document.querySelector('[data-open-search]')?.addEventListener('click', openSearch);
+  query?.addEventListener('input', filterResults);
+  query?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    const firstLink = search?.querySelector<HTMLAnchorElement>('[data-search-result]:not([hidden]) a');
+    if (firstLink) {
+      event.preventDefault();
+      firstLink.click();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openSearch();
+    }
+  });
+</script>

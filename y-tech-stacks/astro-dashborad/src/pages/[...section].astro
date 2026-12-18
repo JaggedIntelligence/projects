@@ -1,0 +1,173 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import Difficulty from '../components/Difficulty.astro';
+import EntryAction from '../components/EntryAction.astro';
+import Icon from '../components/Icon.astro';
+import { catalogues, type Entry } from '../data/catalog';
+import { navigation } from '../data/navigation';
+
+export function getStaticPaths() {
+  return catalogues.map((catalogue) => ({ params: { section: catalogue.path }, props: { catalogue } }));
+}
+
+const { catalogue } = Astro.props;
+const entries: readonly Entry[] = catalogue.entries;
+const group = navigation.find(({ items }) => items.some(({ href }) => href === `/${catalogue.path}/`))?.label;
+const categories = [...new Set(entries.map(({ category }) => category))].sort();
+const levels = ['Beginner', 'Intermediate', 'Advanced'].filter((level) => entries.some((entry) => entry.level === level));
+const hasMetadata = entries.some((entry) => entry.level);
+const isQuestions = catalogue.path === 'questions';
+const metadataLabel = catalogue.path === 'jobs' ? 'Type' : catalogue.path === 'salaries' ? 'Base pay' : 'Difficulty';
+const filterTerms = (entry: Entry) => `${entry.title} ${entry.description} ${entry.category} ${entry.level ?? ''}`.toLowerCase();
+---
+<AppLayout title={catalogue.title} group={group} description={catalogue.description}>
+  <header class="page-intro">
+    <h1>{catalogue.title}</h1>
+    <p>{catalogue.description}</p>
+    {catalogue.note && <p class="catalogue-note">{catalogue.note}</p>}
+  </header>
+
+  <div class:list={['catalogue-layout', { 'with-rail': isQuestions }]} data-catalogue>
+    <section aria-label={`Browse ${catalogue.title.toLowerCase()}`}>
+      <form class="catalogue-filters" data-filter-form role="search">
+        <label class="filter-search">
+          <Icon name="search" size={19} />
+          <input type="search" data-filter-query placeholder={isQuestions ? 'Search questions…' : 'Search this page…'} aria-label={`Search ${catalogue.title.toLowerCase()}`} />
+        </label>
+        <label class="filter-select">
+          <span class="sr-only">{catalogue.categoryLabel}</span>
+          <select data-filter-category>
+            <option value="">All {catalogue.categoryLabel?.toLowerCase() === 'focus' ? 'areas' : `${catalogue.categoryLabel?.toLowerCase()}s`}</option>
+            {categories.map((category) => <option>{category}</option>)}
+          </select>
+        </label>
+        {levels.length > 1 && (
+          <label class="filter-select">
+            <span class="sr-only">Difficulty</span>
+            <select data-filter-level>
+              <option value="">All difficulties</option>
+              {levels.map((level) => <option>{level}</option>)}
+            </select>
+          </label>
+        )}
+      </form>
+
+      <p class="result-count" aria-live="polite" data-result-count>{entries.length} results</p>
+
+      {catalogue.layout === 'table' ? (
+        <div class="surface catalogue-table" data-results>
+          <table>
+            <thead><tr><th scope="col">Name</th><th scope="col">{catalogue.categoryLabel}</th>{hasMetadata && <th scope="col">{metadataLabel}</th>}</tr></thead>
+            <tbody>
+              {entries.map((entry) => (
+                <tr id={entry.id} data-entry data-search-text={filterTerms(entry)} data-category={entry.category} data-level={entry.level}>
+                  <td><EntryAction entry={entry} /></td>
+                  <td><span class="topic-tag">{entry.category}</span></td>
+                  {hasMetadata && <td>{entry.level && <Difficulty level={entry.level} />}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div class:list={['entry-grid', { 'entry-list': catalogue.layout === 'list' }]} data-results>
+          {entries.map((entry) => (
+            <article class="surface entry-card" id={entry.id} data-entry data-search-text={filterTerms(entry)} data-category={entry.category} data-level={entry.level}>
+              <div class="entry-meta"><span class="topic-tag">{entry.category}</span>{entry.level && <Difficulty level={entry.level} />}</div>
+              <EntryAction entry={entry} />
+            </article>
+          ))}
+        </div>
+      )}
+
+      <div class="surface empty-state" hidden data-no-results>
+        <h2>No matching results</h2>
+        <p>Try another search or clear your filters.</p>
+        <button class="button secondary-button" type="button" data-clear-filters>Clear filters</button>
+      </div>
+    </section>
+
+    {isQuestions && (
+      <aside class="catalogue-rail" aria-label="Question topics and related practice">
+        <div class="surface rail-card">
+          <h2>Browse by topic</h2>
+          <div class="topic-buttons">
+            {categories.map((category) => (
+              <button type="button" data-pick-category={category} aria-pressed="false">{category}</button>
+            ))}
+          </div>
+        </div>
+        <div class="surface rail-card">
+          <span class="tile-icon mint"><Icon name="calculator" size={22} /></span>
+          <h2>Warm up with arithmetic</h2>
+          <p>Try a timed mental-math drill before your next question.</p>
+          <a class="text-link" href="/trainers/mental-math/">Open trainer <Icon name="arrow" size={16} /></a>
+        </div>
+      </aside>
+    )}
+  </div>
+</AppLayout>
+
+<script>
+  const catalogue = document.querySelector('[data-catalogue]');
+  const form = catalogue?.querySelector<HTMLFormElement>('[data-filter-form]');
+  const query = form?.querySelector<HTMLInputElement>('[data-filter-query]');
+  const category = form?.querySelector<HTMLSelectElement>('[data-filter-category]');
+  const level = form?.querySelector<HTMLSelectElement>('[data-filter-level]');
+  const entries = Array.from(catalogue?.querySelectorAll<HTMLElement>('[data-entry]') ?? []);
+  const categoryButtons = Array.from(catalogue?.querySelectorAll<HTMLButtonElement>('[data-pick-category]') ?? []);
+  const count = catalogue?.querySelector('[data-result-count]');
+  const results = catalogue?.querySelector<HTMLElement>('[data-results]');
+  const empty = catalogue?.querySelector<HTMLElement>('[data-no-results]');
+
+  function applyFilters() {
+    const terms = (query?.value.trim().toLowerCase() ?? '').split(/\s+/).filter(Boolean);
+    let visible = 0;
+    for (const entry of entries) {
+      const matchesQuery = terms.every((term) => entry.dataset.searchText?.includes(term));
+      const matchesCategory = !category?.value || category.value === entry.dataset.category;
+      const matchesLevel = !level?.value || level.value === entry.dataset.level;
+      entry.hidden = !(matchesQuery && matchesCategory && matchesLevel);
+      if (!entry.hidden) visible++;
+    }
+
+    for (const button of categoryButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.pickCategory === category?.value));
+    }
+    if (count) count.textContent = `${visible} ${visible === 1 ? 'result' : 'results'}`;
+    if (empty) empty.hidden = visible > 0;
+    if (results) results.hidden = visible === 0;
+  }
+
+  form?.addEventListener('submit', (event) => event.preventDefault());
+  form?.addEventListener('input', applyFilters);
+  form?.addEventListener('change', applyFilters);
+  catalogue?.querySelector('[data-clear-filters]')?.addEventListener('click', () => {
+    form?.reset();
+    applyFilters();
+    query?.focus();
+  });
+  for (const button of categoryButtons) {
+    button.addEventListener('click', () => {
+      if (!category) return;
+      category.value = category.value === button.dataset.pickCategory ? '' : button.dataset.pickCategory ?? '';
+      applyFilters();
+    });
+  }
+
+  function openLinkedEntry() {
+    const linked = entries.find((entry) => `#${entry.id}` === location.hash);
+    if (!linked) return;
+    if (linked.hidden) {
+      form?.reset();
+      applyFilters();
+    }
+    const details = linked.querySelector('details');
+    if (details) details.open = true;
+    linked.scrollIntoView({ block: 'nearest' });
+  }
+
+  applyFilters();
+  openLinkedEntry();
+  window.addEventListener('hashchange', openLinkedEntry);
+</script>

@@ -1,0 +1,5 @@
+---
+interface Props { level: string }
+const { level } = Astro.props;
+---
+<span class:list={['difficulty', level.toLowerCase()]}>{level}</span>

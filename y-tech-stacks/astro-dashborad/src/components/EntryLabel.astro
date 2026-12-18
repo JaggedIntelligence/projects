@@ -1,0 +1,9 @@
+---
+import type { Entry } from '../data/catalog';
+interface Props { entry: Entry }
+const { entry } = Astro.props;
+---
+<div class="entry-label">
+  {entry.initials && <span class="initials" aria-hidden="true">{entry.initials}</span>}
+  <div><strong>{entry.title}</strong><p>{entry.description}</p></div>
+</div>

@@ -1,0 +1,246 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import Icon from '../../components/Icon.astro';
+---
+<AppLayout title="Mental math trainer" group="Library">
+  <Breadcrumb href="/trainers/" label="Trainers" />
+  <header class="page-intro">
+    <h1>Mental math trainer</h1>
+    <p>Build speed and accuracy with a timed arithmetic session.</p>
+  </header>
+
+  <div class="detail-layout trainer-layout">
+    <div>
+      <section class="surface detail-card" id="trainer-settings" aria-labelledby="settings-title">
+        <h2 id="settings-title" tabindex="-1">Session settings</h2>
+        <form class="trainer-settings-form" id="trainer-form">
+          <div class="setting-grid">
+            <label>Timer
+              <select name="minutes">
+                <option value="1">1 minute</option>
+                <option value="2" selected>2 minutes</option>
+                <option value="3">3 minutes</option>
+              </select>
+            </label>
+            <label>Questions
+              <select name="limit">
+                <option value="10" selected>10 questions</option>
+                <option value="20">20 questions</option>
+                <option value="0">Unlimited</option>
+              </select>
+            </label>
+          </div>
+
+          <fieldset class="difficulty-settings">
+            <legend>Difficulty</legend>
+            <div class="difficulty-options">
+              <label><input type="radio" name="difficulty" value="foundations" checked /><span>Foundations</span></label>
+              <label><input type="radio" name="difficulty" value="mixed" /><span>Mixed</span></label>
+              <label><input type="radio" name="difficulty" value="challenge" /><span>Challenge</span></label>
+            </div>
+            <p id="difficulty-help">Addition and subtraction with small integers.</p>
+          </fieldset>
+          <button class="button primary-button" type="submit"><Icon name="bolt" size={18} /> Start session <Icon name="arrow" size={17} /></button>
+        </form>
+      </section>
+
+      <section class="surface detail-card active-session" id="trainer-active" aria-labelledby="active-title" hidden>
+        <div class="session-header">
+          <h2 id="active-title">Mental math session</h2>
+          <span class="timer" role="timer" aria-label="Time remaining"><Icon name="clock" size={17} /><span id="time-remaining"></span></span>
+        </div>
+        <progress id="session-progress" aria-label="Time remaining"></progress>
+        <form class="answer-form" id="answer-form">
+          <div class="question-counter" id="question-counter"></div>
+          <label id="equation" for="answer"></label>
+          <input id="answer" type="number" inputmode="numeric" step="1" required autocomplete="off" aria-describedby="answer-feedback" placeholder="Your answer" />
+          <div class="answer-actions">
+            <button class="button primary-button" type="submit">Submit answer <Icon name="arrow" size={17} /></button>
+            <button class="button secondary-button" type="button" id="skip-question">Skip</button>
+          </div>
+          <p class="answer-feedback" id="answer-feedback" role="status"></p>
+        </form>
+        <button class="link-button" type="button" id="end-session">End session</button>
+      </section>
+
+      <section class="surface detail-card" id="trainer-results" aria-labelledby="results-title" hidden>
+        <span class="tile-icon mint"><Icon name="check" size={22} /></span>
+        <h2 id="results-title" tabindex="-1">Session complete</h2>
+        <p id="results-message" class="muted"></p>
+        <dl class="result-metrics">
+          <div><dt>Correct</dt><dd id="score-correct"></dd></div>
+          <div><dt>Incorrect</dt><dd id="score-incorrect"></dd></div>
+          <div><dt>Skipped</dt><dd id="score-skipped"></dd></div>
+          <div><dt>Accuracy</dt><dd id="score-accuracy"></dd></div>
+        </dl>
+        <div class="answer-actions">
+          <button class="button primary-button" type="button" id="practice-again">Practice again</button>
+          <a class="button secondary-button" href="/">Back to dashboard</a>
+        </div>
+      </section>
+    </div>
+
+    <aside class="surface rail-card">
+      <span class="tile-icon mint"><Icon name="chart" size={22} /></span>
+      <h2>Your math sessions</h2>
+      <p id="session-empty">Your completed sessions will appear here.</p>
+      <dl id="session-history" class="history-summary" hidden>
+        <div><dt>Sessions</dt><dd id="session-total"></dd></div>
+        <div><dt>Latest accuracy</dt><dd id="session-latest"></dd></div>
+      </dl>
+    </aside>
+  </div>
+</AppLayout>
+
+<script>
+  import { makeQuestion, type Difficulty } from '../../lib/arithmetic';
+  import { accuracy, readSessions, saveSession } from '../../lib/practice-history';
+
+  const settings = document.getElementById('trainer-settings') as HTMLElement;
+  const active = document.getElementById('trainer-active') as HTMLElement;
+  const results = document.getElementById('trainer-results') as HTMLElement;
+  const setupForm = document.getElementById('trainer-form') as HTMLFormElement;
+  const answerForm = document.getElementById('answer-form') as HTMLFormElement;
+  const answer = document.getElementById('answer') as HTMLInputElement;
+  const equation = document.getElementById('equation') as HTMLLabelElement;
+  const remaining = document.getElementById('time-remaining') as HTMLElement;
+  const progress = document.getElementById('session-progress') as HTMLProgressElement;
+  const counter = document.getElementById('question-counter') as HTMLElement;
+  const feedback = document.getElementById('answer-feedback') as HTMLElement;
+
+  const difficultyHelp: Record<Difficulty, string> = {
+    foundations: 'Addition and subtraction with small integers.',
+    mixed: 'Addition, subtraction, multiplication, and exact division.',
+    challenge: 'Mixed operations with larger integers.',
+  };
+
+  let difficulty: Difficulty = 'foundations';
+  let limit = 10;
+  let question = makeQuestion(difficulty);
+  let deadline = 0;
+  let interval: number | undefined;
+  let score = { correct: 0, incorrect: 0, skipped: 0 };
+
+  function setText(id: string, value: string | number) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = String(value);
+  }
+
+  function readDifficulty(): Difficulty {
+    const choice = new FormData(setupForm).get('difficulty');
+    return choice === 'mixed' || choice === 'challenge' ? choice : 'foundations';
+  }
+
+  function showHistory() {
+    const sessions = readSessions();
+    const history = document.getElementById('session-history');
+    const empty = document.getElementById('session-empty');
+    if (history) history.hidden = !sessions.length;
+    if (empty) empty.hidden = sessions.length > 0;
+    setText('session-total', sessions.length);
+    if (sessions[0]) setText('session-latest', accuracy(sessions[0]));
+  }
+
+  function finishSession(message: string) {
+    if (active.hidden) return;
+    window.clearInterval(interval);
+    active.hidden = true;
+    results.hidden = false;
+
+    const session = { ...score, completedAt: Date.now() };
+    const saved = saveSession(session);
+    setText('results-message', saved ? `${message} Your results were saved on this device.` : message);
+    setText('score-correct', score.correct);
+    setText('score-incorrect', score.incorrect);
+    setText('score-skipped', score.skipped);
+    setText('score-accuracy', accuracy(session));
+    showHistory();
+    document.getElementById('results-title')?.focus();
+  }
+
+  function tick() {
+    const time = Math.max(0, (deadline - Date.now()) / 1000);
+    const display = Math.ceil(time);
+    const label = `${Math.floor(display / 60)}:${String(display % 60).padStart(2, '0')}`;
+    if (remaining.textContent !== label) remaining.textContent = label;
+    progress.value = time;
+    if (!time) finishSession('Time is up.');
+  }
+
+  function nextQuestion() {
+    const attempted = score.correct + score.incorrect + score.skipped;
+    if (limit && attempted >= limit) {
+      finishSession(`You reached the ${limit}-question limit.`);
+      return;
+    }
+
+    question = makeQuestion(difficulty);
+    equation.textContent = `${question.expression} = ?`;
+    counter.textContent = limit ? `Question ${attempted + 1} of ${limit}` : `Question ${attempted + 1}`;
+    answer.value = '';
+    answer.focus();
+  }
+
+  setupForm.addEventListener('change', () => setText('difficulty-help', difficultyHelp[readDifficulty()]));
+  setupForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const configuration = new FormData(setupForm);
+    const seconds = Number(configuration.get('minutes')) * 60;
+    difficulty = readDifficulty();
+    limit = Number(configuration.get('limit'));
+    score = { correct: 0, incorrect: 0, skipped: 0 };
+    feedback.textContent = '';
+    delete feedback.dataset.state;
+    deadline = Date.now() + seconds * 1000;
+    progress.max = seconds;
+    settings.hidden = true;
+    results.hidden = true;
+    active.hidden = false;
+    nextQuestion();
+    tick();
+    interval = window.setInterval(tick, 150);
+  });
+
+  answerForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (active.hidden) return;
+    if (Date.now() >= deadline) {
+      finishSession('Time is up.');
+      return;
+    }
+    const correct = answer.valueAsNumber === question.answer;
+    if (correct) {
+      score.correct++;
+      feedback.textContent = 'Correct.';
+    } else {
+      score.incorrect++;
+      feedback.textContent = `${question.expression} = ${question.answer}.`;
+    }
+
+    feedback.dataset.state = correct ? 'correct' : 'incorrect';
+    nextQuestion();
+  });
+
+  document.getElementById('skip-question')?.addEventListener('click', () => {
+    if (Date.now() >= deadline) {
+      finishSession('Time is up.');
+      return;
+    }
+    score.skipped++;
+    feedback.textContent = `Skipped. ${question.expression} = ${question.answer}.`;
+    feedback.dataset.state = 'skipped';
+    nextQuestion();
+  });
+
+  document.getElementById('end-session')?.addEventListener('click', () => finishSession('You ended the session.'));
+  document.getElementById('practice-again')?.addEventListener('click', () => {
+    results.hidden = true;
+    settings.hidden = false;
+    document.getElementById('settings-title')?.focus();
+  });
+
+  showHistory();
+  window.addEventListener('pageshow', showHistory);
+  window.addEventListener('storage', showHistory);
+</script>
