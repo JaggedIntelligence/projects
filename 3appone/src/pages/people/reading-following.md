@@ -4,6 +4,10 @@
 - data .yaml file inside .html file? so all data is one place
 - or a Local .yaml stand alone file that Read/writes with Webpage  as part of Astro ..
 - It is OK to have different DATA files for 'second brain', do not think all as ONE DB Schema file ..
+-
+- for UI-UX
+- have Deedy's neoclouds list page as base line UIUX and let CODEX build the Astro Page titles PEOPLE ..
+- we had this file under  /pages/people/reading-following.md
 
 ###  Tiers S, A, B, C, D
 - the WHY of Tier List. 
