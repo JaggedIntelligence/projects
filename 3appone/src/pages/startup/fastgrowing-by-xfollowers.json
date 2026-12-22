@@ -1,0 +1,212 @@
+{ 
+    "date": "2026/12/13",
+    "description": "fastest growing startups on X by follower growth over the past 90 days as of 2026/12/13 ",
+    "soruce": "https://x.com/benln/status/2132156974728974756",
+   "list": 
+[
+  {
+    "company": "typesafeai",
+    "whatitdoes": "AI models for software automation",
+    "location": "SF",
+    "rank": 1
+  },
+  {
+    "company": "ParadevAI",
+    "whatitdoes": "workspace for coding agents",
+    "location": "SF",
+    "rank": 2
+  },
+  {
+    "company": "Supertake",
+    "whatitdoes": "shareable investment portfolios",
+    "location": "NYC",
+    "rank": 3
+  },
+  {
+    "company": "MarathonFusion",
+    "whatitdoes": "fusion power plants",
+    "location": "SF",
+    "rank": 4
+  },
+  {
+    "company": "ghostai",
+    "whatitdoes": "personal AI computer",
+    "location": "SF",
+    "rank": 5
+  },
+  {
+    "company": "BioComputingCo",
+    "whatitdoes": "efficient AI software",
+    "location": "SF",
+    "rank": 6
+  },
+  {
+    "company": "hello_ambi",
+    "whatitdoes": "AI assistant with context",
+    "location": "SF",
+    "rank": 7
+  },
+  {
+    "company": "alljoined",
+    "whatitdoes": "brain-computer interfaces",
+    "location": "SF",
+    "rank": 8
+  },
+  {
+    "company": "nuance_ai",
+    "whatitdoes": "face-to-face conversational AI",
+    "location": "Seattle",
+    "rank": 9
+  },
+  {
+    "company": "robocurve",
+    "whatitdoes": "benchmarks for AI models",
+    "location": "SF",
+    "rank": 10
+  },
+  {
+    "company": "orionsleep",
+    "whatitdoes": "bed temperature system",
+    "location": "SF / NYC",
+    "rank": 11
+  },
+  {
+    "company": "whitecircle",
+    "whatitdoes": "AI control",
+    "location": "NYC / SF / London",
+    "rank": 12
+  },
+  {
+    "company": "ElorianAI",
+    "whatitdoes": "multimodal models reasoning",
+    "location": "SF",
+    "rank": 13
+  },
+  {
+    "company": "AinaInterface",
+    "whatitdoes": "context-aware wearable",
+    "location": "BLR / SF",
+    "rank": 14
+  },
+  {
+    "company": "nimble_search",
+    "whatitdoes": "web data for AI agents",
+    "location": "US / TLV",
+    "rank": 15
+  },
+  {
+    "company": "MireloAI",
+    "whatitdoes": "gen audio for video",
+    "location": "Remote / Berlin",
+    "rank": 16
+  },
+  {
+    "company": "reflection_ai",
+    "whatitdoes": "open-weight AI",
+    "location": "SF / NYC / London",
+    "rank": 17
+  },
+  {
+    "company": "RicursiveAI",
+    "whatitdoes": "AI for chip design",
+    "location": "Palo Alto",
+    "rank": 18
+  },
+  {
+    "company": "Recursive_SI",
+    "whatitdoes": "AI research system",
+    "location": "SF / London",
+    "rank": 19
+  },
+  {
+    "company": "architectlabs",
+    "whatitdoes": "custom ASICs",
+    "location": "Palo Alto / BLR",
+    "rank": 20
+  },
+  {
+    "company": "silicondata",
+    "whatitdoes": "GPU compute intelligence",
+    "location": "NYC",
+    "rank": 21
+  },
+  {
+    "company": "ValsAI",
+    "whatitdoes": "benchmarks for AI tasks",
+    "location": "SF / Remote",
+    "rank": 22
+  },
+  {
+    "company": "SpAItial_AI",
+    "whatitdoes": "AI world models",
+    "location": "Munich / London",
+    "rank": 23
+  },
+  {
+    "company": "PrismML",
+    "whatitdoes": "compact AI models",
+    "location": "Pasadena / SF",
+    "rank": 24
+  },
+  {
+    "company": "TownAI",
+    "whatitdoes": "personal AI agent for work",
+    "location": "SF / NYC",
+    "rank": 25
+  },
+  {
+    "company": "axiommathai",
+    "whatitdoes": "AI for math",
+    "location": "Palo Alto / London",
+    "rank": 26
+  },
+  {
+    "company": "Tiny_Fish",
+    "whatitdoes": "web infra for agents",
+    "location": "HCMC / Bay Area",
+    "rank": 27
+  },
+  {
+    "company": "ProximalHQ",
+    "whatitdoes": "training data",
+    "location": "SF / BLR",
+    "rank": 28
+  },
+  {
+    "company": "namespacelabs",
+    "whatitdoes": "developer compute",
+    "location": "US / EU",
+    "rank": 29
+  },
+  {
+    "company": "Novig",
+    "whatitdoes": "sports prediction exchange",
+    "location": "NYC",
+    "rank": 30
+  },
+  {
+    "company": "trymirage",
+    "whatitdoes": "video editing tools",
+    "location": "NYC",
+    "rank": 31
+  },
+  {
+    "company": "AikidoSecurity",
+    "whatitdoes": "software security",
+    "location": "SF / London",
+    "rank": 32
+  },
+  {
+    "company": "odysseyml",
+    "whatitdoes": "AI world models",
+    "location": "Palo Alto / London",
+    "rank": 33
+  },
+  {
+    "company": "liquidai",
+    "whatitdoes": "efficient AI models",
+    "location": "SF / Boston / NYC",
+    "rank": 34
+  }
+]
+}
