@@ -6,7 +6,7 @@
 - It is OK to have different DATA files for 'second brain', do not think all as ONE DB Schema file ..
 
 ###  Tiers S, A, B, C, D
-- the WHY of Tier List
+- the WHY of Tier List. 
 - having Tiers helps easy to grasp where SR is spending time picking who's brain which inturn determines what SR is becoming.
 - without this Tier List ( and web page), SR mind forgets who are the Best ..and forgot/miss reading what the BEST is saying in the Recent Days ..
 
