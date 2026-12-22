@@ -1,0 +1,191 @@
+[
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Intelligence Gets Physical (American Dynamism)",
+    "titile": "Cost-down hardware scaling",
+    "description_1": "Applying the SpaceX/Starlink manufacturing playbook across American hardware to dramatically compress bill-of-materials costs and iteration cycles."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Intelligence Gets Physical (American Dynamism)",
+    "titile": "Superhuman hardware engineering",
+    "description_1": "Closing the design-build-test loop in hardware, including handing CAD-to-CAM (CNC machining) translation over to AI using sensor and audio feedback."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Intelligence Gets Physical (American Dynamism)",
+    "titile": "Machine ergonomics",
+    "description_1": "Retrofitting factories, supply chains, and physical infrastructure for intelligent machines rather than human operators."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Intelligence Gets Physical (American Dynamism)",
+    "titile": "AI-native physical design",
+    "description_1": "Using verifiable rules and simulation loops for electrical and mechanical engineering (e.g., chip layouts and CAD) the same way LLMs verify code."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Intelligence Gets Physical (American Dynamism)",
+    "titile": "Software teams crossing into atoms",
+    "description_1": "Software-first founders moving into physical goods, starting with real-time voice-and-vision wearables."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "The Company That Learns (Enterprise & Agents)",
+    "titile": "Self-improving harnesses",
+    "description_1": "Software that acts as a continuous learning system, testing changes against live eval sets so applications become faster, cheaper, and more accurate over time."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "The Company That Learns (Enterprise & Agents)",
+    "titile": "Company-owned AI models",
+    "description_1": "Enterprises training proprietary models on decades of internal operational data (e.g., insurance claims) rather than relying solely on generic foundation models."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "The Company That Learns (Enterprise & Agents)",
+    "titile": "Agents delegating to humans",
+    "description_1": "Reversing the workflow so agents manage complex goals (like lowering churn or negotiating supplier terms) and assign tasks to humans only when human judgment is needed to unblock them."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "The Company That Learns (Enterprise & Agents)",
+    "titile": "Multi-enterprise agent verification",
+    "description_1": "Infrastructure that lets one company cryptographically verify the identity and delegated authority of another company’s AI agent."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "The Company That Learns (Enterprise & Agents)",
+    "titile": "Agent labor markets & mechanism design",
+    "description_1": "Marketplaces and negotiation protocols built specifically for specialized agents to post tasks, build reputations, pay each other, and transact."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "The Company That Learns (Enterprise & Agents)",
+    "titile": "Frontier-only swarms",
+    "description_1": "Pushing back on multi-agent hype; single capable agents handle most routine tasks, while agent swarms are reserved for frontier problems like formal mathematical proofs."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "The Company That Learns (Enterprise & Agents)",
+    "titile": "Pod-shop organizational models",
+    "description_1": "Companies allocating compute and token budgets across small, autonomous teams much like multi-manager hedge funds allocate capital."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Life, Reengineered (Bio + Health & Science)",
+    "titile": "Modeling the scientist, not just the science",
+    "description_1": "Training AI on traces of expert R&D workflows to accelerate drug discovery, material science, and semiconductor yields."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Life, Reengineered (Bio + Health & Science)",
+    "titile": "Commercial bio-computing",
+    "description_1": "Growing living human neurons on chips for early commercial applications in drug discovery and toxicity testing, offering an energy-efficient alternative to silicon."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Life, Reengineered (Bio + Health & Science)",
+    "titile": "Phase ∞ (Science + services convergence)",
+    "description_1": "Collapsing clinical care delivery and product development into perpetual evidence-generation systems powered by real-world patient data."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Life, Reengineered (Bio + Health & Science)",
+    "titile": "Robots on the hospital floor",
+    "description_1": "Physical AI handling hands-on clinical and back-office hospital tasks—such as drawing blood, assisting surgery, dispensing meds, and sterilizing instruments—to expand healthcare capacity."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Life, Reengineered (Bio + Health & Science)",
+    "titile": "Brain-computer interfaces (BCIs) & silent speech",
+    "description_1": "Consumer and clinical breakthroughs in non-invasive EEG/MEG \"telepathy\" and silent-speech interfaces that translate mouthed words into agent commands."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Life, Reengineered (Bio + Health & Science)",
+    "titile": "World models & AI math",
+    "description_1": "Models developing physical intuition to predict experimental outcomes without full simulation, alongside AI-assisted mathematical modeling."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Security & Formal Verification",
+    "titile": "Defensive agent swarms",
+    "description_1": "Replacing human-triage alert queues with machine-speed defensive swarms that continuously probe systems, measure security efficacy, and counter offensive hacking agents."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Security & Formal Verification",
+    "titile": "Active deception countermeasures",
+    "description_1": "Deploying decoys, traps, and agent-specific challenges to drive up the compute and time cost for autonomous attackers."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Security & Formal Verification",
+    "titile": "Widespread formal verification",
+    "description_1": "Using AI to generate both code and machine-checkable mathematical proofs against human-written specifications (\"specs\") to prevent \"AI slop\" bugs."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Security & Formal Verification",
+    "titile": "Agile cryptography",
+    "description_1": "Building upgradeable cryptographic systems designed to swap algorithms rapidly as security assumptions change."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Startups, Consumer & Media Shifts",
+    "titile": "The year of the spiky specialist",
+    "description_1": "While generalists use AI to look average, deep domain specialists use agents to operate as generalists while preserving their structural edge."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Startups, Consumer & Media Shifts",
+    "titile": "Young, AI-native founders",
+    "description_1": "High school and college founders launching billion-dollar-scale businesses using fleets of agents to cover traditional experience gaps."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Startups, Consumer & Media Shifts",
+    "titile": "Hiring by edit history & traction screens",
+    "description_1": "Evaluating candidates by their revision logs rather than resumes, and screening startups via verified repository/revenue telemetry rather than warm intros."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Startups, Consumer & Media Shifts",
+    "titile": "Proactive commerce",
+    "description_1": "Wearables, cameras, and smart appliances detecting needs (e.g., skin or sleep changes) and initiating purchases before a user searches."
+  },
+  {
+    "doctype": "a16zRFS",
+    "version": "bigIdeas2027",
+    "theme": "Startups, Consumer & Media Shifts",
+    "titile": "Immersive \"experiencemaxxing\" & vibecrafting",
+    "description_1": "Real-time video, voice, and memory enabling shared, interactive AI worlds where friends and characters co-create ongoing stories and games."
+  }
+]
