@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apollo Health Checkup Packages Evaluation — Hyderabad</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #0284c7;
+    --accent-soft: #e0f2fe;
+    --accent-dark: #0369a1;
+    --success-bg: #f0fdf4;
+    --success-border: #bbf7d0;
+    --success-text: #166534;
+    --warn-bg: #fffbeb;
+    --warn-border: #fde68a;
+    --warn-text: #92400e;
+    --query-bg: #f1f5f9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.65;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff;
+    padding: 2rem 2.25rem;
+  }
+
+  header .badge {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.2);
+    color: #7dd3fc;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    margin-bottom: 0.75rem;
+  }
+
+  header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 0.4rem;
+  }
+
+  header p {
+    color: #cbd5e1;
+    font-size: 0.92rem;
+  }
+
+  main {
+    padding: 2rem 2.25rem;
+  }
+
+  /* User Query Section */
+  .query-box {
+    background-color: var(--query-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .query-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent-dark);
+    margin-bottom: 0.6rem;
+    display: block;
+  }
+
+  .query-text {
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    font-family: inherit;
+  }
+
+  /* Verdict Callout */
+  .verdict-box {
+    background-color: var(--accent-soft);
+    border: 1px solid #bae6fd;
+    border-radius: 10px;
+    padding: 1.35rem 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .verdict-box p {
+    margin-bottom: 0.75rem;
+    font-size: 0.98rem;
+    color: #0c4a6e;
+  }
+
+  .verdict-box p:last-child {
+    margin-bottom: 0;
+  }
+
+  h2 {
+    font-size: 1.28rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-top: 2rem;
+    margin-bottom: 0.85rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 2px solid var(--border);
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 1.35rem;
+    margin-bottom: 0.6rem;
+  }
+
+  p {
+    margin-bottom: 0.9rem;
+    font-size: 0.96rem;
+  }
+
+  /* Cards for High vs Low Value */
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    margin: 1.25rem 0 1.75rem;
+  }
+
+  .card {
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border);
+  }
+
+  .card.high-value {
+    background-color: var(--success-bg);
+    border-color: var(--success-border);
+  }
+
+  .card.high-value h3 {
+    color: var(--success-text);
+    margin-top: 0;
+  }
+
+  .card.low-value {
+    background-color: var(--warn-bg);
+    border-color: var(--warn-border);
+  }
+
+  .card.low-value h3 {
+    color: var(--warn-text);
+    margin-top: 0;
+  }
+
+  ul, ol {
+    padding-left: 1.4rem;
+    margin-bottom: 0.5rem;
+  }
+
+  li {
+    margin-bottom: 0.6rem;
+    font-size: 0.95rem;
+  }
+
+  li:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Comparison Table */
+  .table-wrapper {
+    overflow-x: auto;
+    margin: 1.25rem 0 1.75rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.92rem;
+  }
+
+  thead {
+    background-color: #f1f5f9;
+  }
+
+  th {
+    padding: 0.85rem 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    border-bottom: 2px solid var(--border);
+  }
+
+  td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: #f8fafc;
+  }
+
+  .tag-missing {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  /* Action Plan */
+  .action-list {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem 1.25rem 2.25rem;
+  }
+
+  .action-list li {
+    margin-bottom: 0.85rem;
+  }
+
+  .action-list li:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Follow Up */
+  .followup-box {
+    margin-top: 2rem;
+    background-color: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .followup-box h4 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+  }
+
+  footer {
+    background-color: #f1f5f9;
+    border-top: 1px solid var(--border);
+    padding: 1.25rem 2.25rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 640px) {
+    header, main, footer {
+      padding: 1.4rem 1.25rem;
+    }
+    header h1 {
+      font-size: 1.35rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <span class="badge">Preventive Health Checkup Guide • Hyderabad</span>
+    <h1>Apollo ProHealth Packages Comparison</h1>
+    <p>Regal Whole Body Program vs. ProHealth Advanced Heart Program (Profile: Male, Age 61, US Resident)</p>
+  </header>
+
+  <main>
+    <!-- Input Question -->
+    <section class="query-box">
+      <span class="query-label">Original Question &amp; Package Details</span>
+      <div class="query-text">I am planning health checkup packages from Apollo, there are 2 packages : package 1 : Regal whole body program package 2: ProHealth Advanced Heart Program Do I need both packages, or should I package 1 and only certain tests of package 2? my main question is how good is package 2 tests? I am in india Hyderabad , male aged 61 . I am born in india and lived here till age 25 , then moved to usa living there last 30 years. now I visited Hyderabad for a short trip ( I do trips every 2 years ) and then go back to USA.
+
+package 1 : Regal whole body program
+Full Body: Apollo ProHealth Regal Whole Body Program ₹15500/-
+1/ What tests are included in a full body checkup?
+The Regal Whole Body Program covers ECG, TMT, 2D Echo, a pulmonary function test, vitamin D and B12, an eye fundus photograph, and blood, liver, kidney, lipid and thyroid tests, with chest X-ray, abdomen ultrasound and gender-specific screening.
+2/ Does the Regal Whole Body Program include a stress test?
+Yes, a Treadmill Test (TMT) and 2D Echo are included, along with an ECG.
+3/ What’s Included in the Programs?
+Regal Whole Body Program (18+): ECG, TMT, 2D Echo, pulmonary function test, vitamin D and B12, eye fundus photograph, and blood, liver, kidney, lipid and thyroid tests, with chest X-ray and abdomen ultrasound. Women also get mammography, a cervical smear (Pap test) and cognitive screening; men get a PSA test.
+
+package 2: ProHealth Advanced Heart Program
+https://www.apollohospitals.com/book-health-check/hyderabad/full-body
+Cardiac / Heart ProHealth Advanced Heart Program ₹32350/-
+A comprehensive assessment of the heart and the cardiovascular system with a cardiologist consult
+CT coronary Angio, Homocysteine, LP (a), Fibrinogen, Apolipoprotein- a1, 2D-Echo with colour doppler, TMT, PFT, USG abdomen, HS CRP, ECG</div>
+    </section>
+
+    <!-- Core Verdict -->
+    <div class="verdict-box">
+      <p><strong>Do not buy both packages.</strong> There is heavy overlap between them—you would end up paying twice for the same baseline blood work, ultrasound, lung test, ECG, 2D Echo, and Treadmill Test (TMT).</p>
+      <p>Choose <strong>Package 1 (Regal Whole Body Program)</strong> and add only <strong>specific individual blood tests from Package 2</strong>. Since you live in the US and only visit Hyderabad briefly every two years, getting an invasive or radiation-heavy scan like a CT Coronary Angiogram without symptoms can create difficult follow-up hurdles once you fly back.</p>
+    </div>
+
+    <!-- Evaluation of Package 2 -->
+    <h2>How Good Are Package 2's Extra Tests?</h2>
+    <p>Package 2 (<strong>Apollo ProHealth Advanced Heart Program</strong>) costs roughly double because it adds a <strong>CT Coronary Angiogram</strong> and <strong>advanced cardiac blood biomarkers</strong> on top of a standard full-body check.</p>
+
+    <div class="card-grid">
+      <div class="card high-value">
+        <h3>1. High-Value Additions (Worth Adding to Package 1)</h3>
+        <p>South Asians statistically carry a higher genetic risk for early heart disease, making a few of Package 2's blood tests genuinely useful for a 61-year-old male—and easy to share with your US primary care doctor:</p>
+        <ul>
+          <li><strong>Lipoprotein(a) [Lp(a)] &amp; Apolipoprotein B (ApoB):</strong> Standard cholesterol panels miss genetically elevated Lp(a) and total plaque-forming particle counts. Lp(a) is genetic and generally only needs to be checked once in your lifetime.</li>
+          <li><strong>hs-CRP (High-Sensitivity C-Reactive Protein):</strong> Measures low-grade vascular inflammation. It is a standard, widely accepted risk-enhancer used by US cardiologists to decide if you need more aggressive preventive therapy.</li>
+        </ul>
+      </div>
+
+      <div class="card low-value">
+        <h3>2. Low-Value or Situational Additions (Usually Skip)</h3>
+        <ul>
+          <li><strong>CT Coronary Angiogram:</strong> Unless you have chest pain, shortness of breath, or an abnormal TMT/Echo, major US and European cardiology guidelines <strong>do not recommend</strong> a CT Coronary Angiogram as a routine screening tool for asymptomatic people. It exposes you to radiation and IV contrast dye, and if it finds a borderline blockage right before your flight back to the US, you will face stressful, urgent follow-up logistics abroad. <em>(Note: If you want anatomical plaque screening without contrast dye, a simple non-contrast <strong>Coronary Artery Calcium [CAC] Score</strong> is much safer and standard in the US, though still best ordered by your regular doctor.)</em></li>
+          <li><strong>Homocysteine &amp; Fibrinogen:</strong> While linked to clot and vascular risk, US guidelines rarely use these to change treatment plans anymore, as lowering homocysteine with vitamins has not been proven to prevent heart attacks.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <h2>Package Comparison at a Glance</h2>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Package 1: Regal Whole Body (₹15,500)</th>
+            <th>Package 2: Advanced Heart (₹32,350)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Core Organ Panels</strong></td>
+            <td>Blood, Liver, Kidney, Thyroid, Lipids, HbA1c, Electrolytes, Urine</td>
+            <td>Blood, Liver, Kidney, Thyroid, Lipids, HbA1c, Electrolytes, Urine</td>
+          </tr>
+          <tr>
+            <td><strong>Imaging &amp; Functional</strong></td>
+            <td>Chest X-ray, Abdomen Ultrasound, PFT (Lungs), Eye Fundus</td>
+            <td>Chest X-ray, Abdomen Ultrasound, PFT (Lungs)</td>
+          </tr>
+          <tr>
+            <td><strong>Baseline Heart Tests</strong></td>
+            <td>ECG, 2D Echo, TMT (Stress Test)</td>
+            <td>ECG, 2D Echo with Doppler, TMT (Stress Test)</td>
+          </tr>
+          <tr>
+            <td><strong>Age/Gender Screenings</strong></td>
+            <td><strong>PSA (Prostate)</strong>, Vitamin D, Vitamin B12, Dental, ENT, Eye</td>
+            <td><span class="tag-missing">Missing PSA, Vitamin D, B12, Eye, ENT, Dental</span></td>
+          </tr>
+          <tr>
+            <td><strong>Advanced Heart Extras</strong></td>
+            <td>None (Basic Apo A1/B sometimes included)</td>
+            <td><strong>CT Coronary Angiogram</strong>, Lp(a), hs-CRP, Homocysteine, Fibrinogen</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Action Plan -->
+    <h2>Recommended Action Plan</h2>
+    <ol class="action-list">
+      <li><strong>Book Package 1 (Regal Whole Body Program)</strong> because at age 61, you benefit much more from having <strong>PSA, Vitamin D, B12, and eye/dental/ENT checks</strong> included alongside a solid cardiac baseline (ECG, 2D Echo, TMT).</li>
+      <li><strong>Request add-on blood tests at check-in.</strong> Ask the Apollo billing desk to add <strong>Lp(a)</strong>, <strong>hs-CRP</strong>, and <strong>ApoB</strong> (if not already bundled in your specific Hyderabad branch's Regal panel) using the same blood draw. This usually adds only a few thousand rupees rather than ₹16,850+.</li>
+      <li><strong>Wait for your TMT and 2D Echo results.</strong> Package 1 includes a cardiologist review if clinically indicated. If your stress test or echo shows anything abnormal, the cardiologist can order a targeted CT scan right then.</li>
+    </ol>
+
+    <!-- Follow Up Considerations -->
+    <div class="followup-box">
+      <h4>Further Considerations to Discuss With Your Doctor</h4>
+      <ul>
+        <li>Whether you have <strong>any symptoms</strong> (such as chest tightness or unusual fatigue) or a <strong>family history of early heart disease</strong>.</li>
+        <li>Whether you already take <strong>blood pressure, cholesterol, or diabetes medications</strong> in the US, which can determine if specific cardiac markers or scans should be prioritized before your flight back.</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer>
+    This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.
+  </footer>
+</div>
+
+</body>
+</html>
